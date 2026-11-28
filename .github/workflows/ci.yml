@@ -64,7 +64,7 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_sqlite, intl, gd, zip
           coverage: pcov
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: build
           path: public/build
@@ -120,7 +120,7 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_sqlite, pdo_pgsql, intl, gd, zip
           coverage: none
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: build
           path: public/build
@@ -170,7 +170,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: build
           path: public/build
