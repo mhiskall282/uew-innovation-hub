@@ -52,7 +52,7 @@ class ApplicationController extends Controller
 
         $application = $this->applications->forMember($program, $request->user());
 
-        if ($application->exists && ! $application->isEditable()) {
+        if ($application->exists && ! $application->isEditable() && ! $application->canReapply()) {
             return redirect()->route('portal.applications.show', $application)
                 ->with('status', 'You have already applied to this programme.');
         }

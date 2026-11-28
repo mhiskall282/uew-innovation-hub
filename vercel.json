@@ -26,6 +26,7 @@
         "CACHE_STORE": "database",
         "QUEUE_CONNECTION": "sync",
         "DOCUMENTS_DISK": "s3",
+        "GALLERY_DISK": "s3",
         "APP_CONFIG_CACHE": "/tmp/storage/config.php",
         "APP_EVENTS_CACHE": "/tmp/storage/events.php",
         "APP_PACKAGES_CACHE": "/tmp/storage/packages.php",

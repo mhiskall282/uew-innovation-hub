@@ -1,0 +1,20 @@
+# Reviewers requested automatically on pull requests. With branch protection
+# ("Require review from Code Owners"), changes to these paths need an approval.
+# Replace the handle below when the project changes hands
+# (docs/12-maintenance/project-handover.md).
+
+*                                   @mhiskall282
+
+# Security-sensitive areas: access control, authentication, secrets, deployment.
+/app/Enums/Role.php                 @mhiskall282
+/app/Enums/Permission.php           @mhiskall282
+/app/Policies/                      @mhiskall282
+/app/Http/Middleware/               @mhiskall282
+/app/Http/Requests/Auth/            @mhiskall282
+/bootstrap/app.php                  @mhiskall282
+/config/                            @mhiskall282
+/database/migrations/               @mhiskall282
+/docker/                            @mhiskall282
+/Dockerfile                         @mhiskall282
+/render.yaml                        @mhiskall282
+/.github/                           @mhiskall282

@@ -83,6 +83,11 @@
     @include('components.layouts.partials.site-header', ['nav' => $nav, 'user' => $user])
 
     <main id="main" class="flex-1">
+        @if (auth()->user()?->must_change_password)
+            <div class="mx-auto max-w-7xl px-6 pt-6">
+                <x-ui.alert tone="warning" title="Choose a new password">Your current password was set by someone else or is no longer safe. Choose a new one in your profile to continue.</x-ui.alert>
+            </div>
+        @endif
         @if ($flash && (session('status') || $errors->has('application')))
             <div class="mx-auto max-w-7xl px-6 pt-6" x-data="{ show: true }" x-show="show">
                 @if (session('status'))

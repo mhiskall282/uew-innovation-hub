@@ -95,6 +95,19 @@ services:
       - key: MAIL_FROM_NAME
         value: UEW Innovation Hub
 
+  # Scaling beyond the free plan: run background work in its own service from
+  # the same image (Render background workers are a paid feature), then set
+  # RUN_QUEUE_WORKER=false and RUN_SCHEDULER=false on the web service above.
+  # Give it the same APP_KEY, DB_URL, MAIL_* and AWS_* values as the web service.
+  #
+  # - type: worker
+  #   name: uew-innovation-hub-worker
+  #   runtime: docker
+  #   plan: starter
+  #   dockerfilePath: ./Dockerfile
+  #   envVars:
+  #     - key: CONTAINER_ROLE
+  #       value: worker
 databases:
   - name: uew-innovation-hub-db
     databaseName: uew_innovation_hub

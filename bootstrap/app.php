@@ -4,6 +4,7 @@ use App\Http\Middleware\ApiVersion;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureOnboarded;
+use App\Http\Middleware\EnsurePasswordIsCurrent;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -34,18 +35,14 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->appendToGroup('web', SecurityHeaders::class);
+        $middleware->appendToGroup('web', EnsurePasswordIsCurrent::class);
 
         // RFC 8058 one-click unsubscribe: mail providers POST without a CSRF
         // token. The signed URL authorises these requests instead.
         $middleware->validateCsrfTokens(except: ['unsubscribe/*']);
         $middleware->appendToGroup('api', SecurityHeaders::class);
 
-        // Behind Render/Vercel/any load balancer set TRUSTED_PROXIES=* so
-        // client IPs (rate limiting, audit log) and HTTPS detection are correct.
-        $trusted = env('TRUSTED_PROXIES');
-        if ($trusted) {
-            $middleware->trustProxies(at: $trusted === '*' ? '*' : array_map('trim', explode(',', $trusted)));
-        }
+        // Trusted proxies come from config/trustedproxy.php (TRUSTED_PROXIES).
 
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeUrl() ?? route('site.home'));
@@ -75,6 +72,10 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
+            // Errors raised before the api.version middleware (e.g. route-model binding) still say which version answered.
+            if (preg_match('#^api/(v\d+)(/|$)#', $request->path(), $version) && config("api.versions.{$version[1]}")) {
+                $headers['API-Version'] = $version[1];
+            }
 
             // v2 and later: { "error": { status, code, message, details } } with a stable,
             // machine-readable code. v1 keeps its original { success, message, errors } shape.

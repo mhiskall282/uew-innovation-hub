@@ -1,0 +1,20 @@
+# Static analysis (Larastan, PHPStan for Laravel). Run: php vendor/bin/phpstan analyse
+#
+# phpstan-baseline.neon records the findings that existed when analysis was
+# introduced, so CI fails only on NEW problems. Shrink it over time: fix an
+# entry, then regenerate with `php vendor/bin/phpstan analyse --generate-baseline`.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - config
+        - database
+        - routes
+    excludePaths:
+        - database/database.sqlite
+    tmpDir: storage/framework/cache/phpstan
+    treatPhpDocTypesAsCertain: false

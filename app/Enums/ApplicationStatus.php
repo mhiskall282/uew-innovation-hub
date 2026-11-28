@@ -65,6 +65,37 @@ enum ApplicationStatus: string
         return [self::Submitted, self::UnderReview, self::Shortlisted];
     }
 
+    /**
+     * The review workflow as a state machine: where a reviewer may move an
+     * application from this status. A decision can be reopened (back to Under
+     * review) but never silently rewound to Submitted. Drafts and withdrawn
+     * applications belong to the applicant and are not reviewable.
+     *
+     * @return list<self>
+     */
+    public function nextStatuses(): array
+    {
+        return match ($this) {
+            self::Submitted => [self::UnderReview, self::Shortlisted, self::Approved, self::Rejected],
+            self::UnderReview => [self::Shortlisted, self::Approved, self::Rejected],
+            self::Shortlisted => [self::UnderReview, self::Approved, self::Rejected],
+            self::Approved, self::Rejected => [self::UnderReview],
+            self::Draft, self::Withdrawn => [],
+        };
+    }
+
+    /** Keeping the same status is allowed (to edit notes or the score) for reviewable applications. */
+    public function canTransitionTo(self $to): bool
+    {
+        return ($to === $this && in_array($this, self::reviewable(), true)) || in_array($to, $this->nextStatuses(), true);
+    }
+
+    /** @return list<self> the current status plus every allowed next status, for the review form */
+    public function reviewOptions(): array
+    {
+        return in_array($this, self::reviewable(), true) ? [$this, ...$this->nextStatuses()] : [];
+    }
+
     public function isFinal(): bool
     {
         return in_array($this, [self::Approved, self::Rejected, self::Withdrawn], true);

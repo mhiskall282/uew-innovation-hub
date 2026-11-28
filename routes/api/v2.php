@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 |   - string ids, money as { amount: "1000.00", currency: "GHS" }
 |   - { "data", "meta", "links" } envelope and machine-readable error codes
 |   - ETag / If-None-Match (304) on every successful response
+|   - /deletions: records that left the API since a time (tombstones)
 | See docs/06-api-reference/.
 */
 
@@ -34,3 +35,4 @@ Route::get('/programmes/{program}', [V2\ProgrammeController::class, 'show'])->na
 Route::get('/albums', [V2\AlbumController::class, 'index'])->name('albums.index');
 Route::get('/albums/{album}', [V2\AlbumController::class, 'show'])->name('albums.show');
 Route::get('/community', V2\CommunityController::class)->name('community');
+Route::get('/deletions', V2\DeletionController::class)->name('deletions');

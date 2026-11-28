@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ProjectStatus;
 use App\Models\Concerns\FlushesMetrics;
 use App\Models\Concerns\HasUniqueSlug;
+use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Project extends Model
 {
-    use FlushesMetrics, HasFactory, HasUniqueSlug, Searchable, SoftDeletes;
+    use FlushesMetrics, HasFactory, HasUniqueSlug, RecordsApiTombstones, Searchable, SoftDeletes;
 
     protected $fillable = [
         'legacy_id',
@@ -135,5 +136,21 @@ class Project extends Model
 
             return $this->status === ProjectStatus::Completed ? 100 : 0;
         });
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'projects';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->slug;
+    }
+
+    public function isApiVisible(): bool
+    {
+        return (bool) $this->is_public;
     }
 }

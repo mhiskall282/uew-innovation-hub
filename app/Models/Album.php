@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasUniqueSlug;
+use App\Models\Concerns\RecordsApiTombstones;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Album extends Model
 {
-    use HasUniqueSlug;
+    use HasUniqueSlug, RecordsApiTombstones;
 
     protected $fillable = ['title', 'summary', 'description', 'event_date', 'location', 'program_id'];
 
@@ -64,5 +65,21 @@ class Album extends Model
             ->orderByDesc('event_date')
             ->orderByDesc('published_at')
             ->orderByDesc('id');
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'albums';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->slug;
+    }
+
+    public function isApiVisible(): bool
+    {
+        return (bool) $this->is_published;
     }
 }

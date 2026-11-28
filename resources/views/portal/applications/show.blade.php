@@ -99,8 +99,8 @@
 
             @if ($application->status->canWithdraw() && ! $application->isEditable())
                 <x-ui.card title="Withdraw">
-                    <p class="text-sm text-slate-600">If you no longer want to be considered, you can withdraw. This cannot be undone.</p>
-                    <x-ui.confirm-form class="mt-4 block" :action="route('portal.applications.withdraw', $application)" method="POST" message="Withdraw this application? You will not be able to reapply to this programme." label="Withdraw application" />
+                    <p class="text-sm text-slate-600">If you no longer want to be considered, you can withdraw. You can apply again while the programme is open.</p>
+                    <x-ui.confirm-form class="mt-4 block" :action="route('portal.applications.withdraw', $application)" method="POST" message="Withdraw this application? You can apply again while the programme is still open." label="Withdraw application" />
                 </x-ui.card>
             @endif
 

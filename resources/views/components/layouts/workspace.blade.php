@@ -40,6 +40,7 @@
             ['label' => 'Site settings', 'icon' => 'cog', 'route' => 'workspace.settings.edit', 'match' => 'workspace.settings.*', 'can' => 'settings.manage'],
             ['label' => 'E-mail templates', 'icon' => 'mail', 'route' => 'workspace.templates.index', 'match' => 'workspace.templates.*', 'can' => 'settings.manage'],
             ['label' => 'Audit log', 'icon' => 'clock', 'route' => 'workspace.audit.index', 'match' => 'workspace.audit.*', 'can' => 'audit.view'],
+            ['label' => 'Deleted items', 'icon' => 'trash', 'route' => 'workspace.recycle-bin.index', 'match' => 'workspace.recycle-bin.*', 'can' => 'recycle-bin.view'],
         ],
         'You' => [
             ['label' => 'Account settings', 'icon' => 'user', 'route' => 'workspace.profile.edit', 'match' => 'workspace.profile.*', 'can' => 'workspace.access'],
@@ -194,6 +195,9 @@
         </header>
 
         <main class="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+            @if (auth()->user()?->must_change_password)
+                <x-ui.alert tone="warning" title="Choose a new password" class="mb-4">Your current password was set by someone else or is no longer safe. Choose a new one below to continue.</x-ui.alert>
+            @endif
             @if (session('status'))
                 <div x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 6000)">
                     <x-ui.alert tone="success">

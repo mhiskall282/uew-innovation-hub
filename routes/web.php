@@ -140,6 +140,11 @@ Route::middleware(['auth', 'active', 'verified.email', 'onboarded'])->group(func
         Route::get('/profile', [Portal\ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [Portal\ProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [Portal\ProfileController::class, 'password'])->name('profile.password');
+        // Data rights: a copy of my data, change my e-mail (with a code to the new address), erase my account.
+        Route::get('/profile/export', [Portal\ProfileController::class, 'export'])->middleware('throttle:5,1')->name('profile.export');
+        Route::post('/profile/email', [Portal\ProfileController::class, 'requestEmailChange'])->middleware('throttle:password-codes')->name('profile.email');
+        Route::post('/profile/email/confirm', [Portal\ProfileController::class, 'confirmEmailChange'])->middleware('throttle:10,1')->name('profile.email.confirm');
+        Route::delete('/profile', [Portal\ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.destroy');
     });
 });
 
@@ -255,6 +260,11 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
     });
 
     Route::get('/audit', Workspace\AuditLogController::class)->middleware('can:audit.view')->name('audit.index');
+
+    // Deleted items: restore soft-deleted records (same permission as deleting them).
+    Route::get('/deleted-items', [Workspace\RecycleBinController::class, 'index'])->middleware('can:recycle-bin.view')->name('recycle-bin.index');
+    Route::post('/deleted-items/{type}/{id}/restore', [Workspace\RecycleBinController::class, 'restore'])
+        ->middleware(['can:recycle-bin.view', 'throttle:30,1'])->whereAlpha('type')->whereNumber('id')->name('recycle-bin.restore');
 
     Route::get('/account', [Workspace\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/account', [Workspace\ProfileController::class, 'update'])->name('profile.update');

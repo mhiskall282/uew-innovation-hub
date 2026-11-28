@@ -7,6 +7,16 @@
         $maxYear = max(1, collect($stats['by_year'])->max('projects') ?? 1);
     @endphp
 
+    @if ($configurationRisks)
+        <x-ui.alert :tone="collect($configurationRisks)->contains('level', 'critical') ? 'danger' : 'warning'" title="Site configuration needs attention">
+            <ul class="mt-1 list-disc space-y-1 pl-4">
+                @foreach ($configurationRisks as $risk)
+                    <li><span class="font-mono text-xs font-semibold">{{ $risk['key'] }}</span>: {{ $risk['message'] }} <span class="text-slate-600">{{ $risk['fix'] }}</span></li>
+                @endforeach
+            </ul>
+            <p class="mt-2 text-xs">Only you see this. Operators can run <span class="font-mono">php artisan hub:doctor</span> for the same check.</p>
+        </x-ui.alert>
+    @endif
     <x-ui.page-header :title="$greeting . ', ' . Str::before(auth()->user()->name, ' ')" description="Here is where the Hub's portfolio, funding pipeline and content stand today.">
         <x-slot:actions>
             @can('reports.export')

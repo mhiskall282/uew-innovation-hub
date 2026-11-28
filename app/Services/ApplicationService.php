@@ -62,8 +62,14 @@ final class ApplicationService
             throw ValidationException::withMessages(['application' => 'This programme is no longer accepting applications.']);
         }
 
-        $application = DB::transaction(function () use ($program, $user, $answers, $files, $submit) {
+        [$application, $firstSubmission] = DB::transaction(function () use ($program, $user, $answers, $files, $submit) {
             $application = $this->forMember($program, $user);
+
+            if ($application->canReapply()) {
+                // Re-applying reuses the row (one application per member and programme).
+                $application->forceFill(['status' => ApplicationStatus::Draft, 'decided_at' => null, 'decision_message' => null, 'score' => null, 'reviewed_by' => null]);
+                $this->audit->record('application.reopened', "{$user->name} re-opened their withdrawn application {$application->reference}", $application, actor: $user);
+            }
 
             if ($application->exists && ! $application->isEditable()) {
                 throw ValidationException::withMessages(['application' => 'This application has already been submitted and can no longer be changed.']);
@@ -87,6 +93,7 @@ final class ApplicationService
             // Drop answers for fields that no longer exist on the form.
             $application->answers = array_intersect_key($stored, $known->all());
 
+            $firstSubmission = $application->submitted_at === null;
             if ($submit) {
                 $application->status = ApplicationStatus::Submitted;
                 $application->submitted_at = now();
@@ -102,11 +109,15 @@ final class ApplicationService
                 $this->audit->record('application.started', "{$user->name} started an application to \"{$program->title}\"", $application, actor: $user);
             }
 
-            return $application;
+            return [$application, $firstSubmission];
         });
 
-        if ($submit) {
+        // XP once per application, even if it is withdrawn and submitted again.
+        if ($submit && $firstSubmission) {
             $this->engagement->addXp($user, EngagementService::XP_APPLICATION);
+        }
+
+        if ($submit) {
             $this->notifySubmitted($application, $program, $user);
         }
 
@@ -133,14 +144,17 @@ final class ApplicationService
         $previous = $application->status;
         $status = ApplicationStatus::from($data['status']);
 
+        if (! $previous->canTransitionTo($status)) {
+            throw ValidationException::withMessages(['status' => "An application that is \"{$previous->label()}\" cannot be moved to \"{$status->label()}\"."]);
+        }
+
         $application->status = $status;
         $application->internal_notes = $data['internal_notes'] ?? $application->internal_notes;
         $application->decision_message = $data['decision_message'] ?? null;
         $application->score = $data['score'] ?? $application->score;
         $application->reviewed_by = $reviewer->id;
-        if ($status->isFinal()) {
-            $application->decided_at = now();
-        }
+        // Reopening a decision clears its date; a new decision sets it again.
+        $application->decided_at = $status->isFinal() ? ($previous === $status ? $application->decided_at : now()) : null;
 
         $changes = $this->audit->diff($application);
         unset($changes['decided_at']);
@@ -187,6 +201,8 @@ final class ApplicationService
             ->whereNotIn('status', [ApplicationStatus::Draft, ApplicationStatus::Withdrawn])
             ->with('applicant:id,name,email', 'program:id,title,slug')
             ->get()
+            // Applications that cannot move to this status are skipped, not failed.
+            ->filter(fn (ProgramApplication $application) => $application->status->canTransitionTo($status))
             ->each(function (ProgramApplication $application) use ($status, $notify, $reviewer, &$count) {
                 $this->review($application, ['status' => $status->value, 'notify' => $notify, 'decision_message' => $application->decision_message], $reviewer);
                 $count++;

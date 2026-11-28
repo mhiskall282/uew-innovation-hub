@@ -8,6 +8,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\ProgramStatus;
 use App\Enums\ProgramType;
 use App\Models\Concerns\HasUniqueSlug;
+use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Program extends Model
 {
-    use HasFactory, HasUniqueSlug, Searchable, SoftDeletes;
+    use HasFactory, HasUniqueSlug, RecordsApiTombstones, Searchable, SoftDeletes;
 
     /** status, published_at and created_by are set by ProgramService. */
     protected $fillable = [
@@ -150,5 +151,21 @@ class Program extends Model
     public function fields(): array
     {
         return $this->form_schema ?? [];
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'programmes';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->slug;
+    }
+
+    public function isApiVisible(): bool
+    {
+        return in_array($this->status, [ProgramStatus::Published, ProgramStatus::Closed], true);
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -54,13 +55,22 @@ abstract class ApiController extends Controller
      */
     protected function validateList(Request $request, array $rules = []): array
     {
-        return $request->validate($rules + [
+        $validated = $request->validate($rules + [
             'limit' => ['nullable', 'integer', 'between:1,'.config('api.v2.max_limit')],
             'cursor' => ['nullable', 'string', 'max:512'],
             'sort' => ['nullable', 'string', Rule::in(array_keys($this->sorts()))],
             'updated_since' => ['nullable', 'date'],
             'include' => ['nullable', 'string', 'max:200'],
         ]);
+
+        // A tampered or truncated cursor is an error, not a silent jump to page 1.
+        if (filled($validated['cursor'] ?? null) && Cursor::fromEncoded($validated['cursor']) === null) {
+            throw ValidationException::withMessages(['cursor' => 'The cursor is invalid. Use meta.next_cursor from a previous response.']);
+        }
+
+        $this->requestedIncludes($request);
+
+        return $validated;
     }
 
     /** @return list<string> validated `include` values */

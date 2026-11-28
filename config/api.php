@@ -46,5 +46,8 @@ return [
     'v2' => [
         'default_limit' => 20,
         'max_limit' => 100,
+        // How long /api/v2/deletions remembers a removed record. Clients offline
+        // for longer must resync everything.
+        'tombstone_days' => (int) env('API_TOMBSTONE_DAYS', 180),
     ],
 ];

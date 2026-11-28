@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers';
 
-/** Automated WCAG 2.2 A/AA checks with axe-core. Manual checks are listed in docs/audit/ACCESSIBILITY_AUDIT_REPORT.md. */
+/** Automated WCAG 2.2 A/AA checks with axe-core. Manual checks are listed in docs/10-testing-and-quality/frontend-testing.md. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function audit(page: import('@playwright/test').Page, label: string) {

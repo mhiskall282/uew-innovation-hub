@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Concerns\FlushesMetrics;
 use App\Models\Concerns\HasUniqueSlug;
+use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Publication extends Model
 {
-    use FlushesMetrics, HasFactory, HasUniqueSlug, Searchable, SoftDeletes;
+    use FlushesMetrics, HasFactory, HasUniqueSlug, RecordsApiTombstones, Searchable, SoftDeletes;
 
     protected $fillable = [
         'legacy_id',
@@ -49,5 +50,21 @@ class Publication extends Model
     public function hasDocument(): bool
     {
         return ! empty($this->pdf_file_path);
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'publications';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->slug;
+    }
+
+    public function isApiVisible(): bool
+    {
+        return true;
     }
 }

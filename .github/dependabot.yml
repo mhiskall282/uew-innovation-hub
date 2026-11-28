@@ -1,0 +1,40 @@
+# Weekly dependency update pull requests. Each PR runs the full CI pipeline
+# (tests on SQLite and PostgreSQL, browser tests, audit, Docker build), so an
+# update only merges when everything stays green.
+# See docs/12-maintenance/dependency-updates.md.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Patch and minor releases together; majors get their own PR to review.
+      php-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, php]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      js-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, javascript]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencies, ci]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencies, docker]

@@ -6,8 +6,10 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Models\User;
+use App\Rules\NotCompromisedPassword;
 use App\Services\MailSettings;
 use App\Services\SettingsService;
+use App\Support\RecycleBin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -55,8 +57,8 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->isProduction());
 
         Password::defaults(fn () => $this->app->isProduction()
-            ? Password::min(12)->letters()->mixedCase()->numbers()
-            : Password::min(8));
+            ? Password::min(12)->letters()->mixedCase()->numbers()->rules([new NotCompromisedPassword])
+            : Password::min(8)->rules([new NotCompromisedPassword]));
 
         if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceHttps();
@@ -75,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
         }
+
+        // Deleted items: anyone who may delete at least one recoverable type.
+        Gate::define('recycle-bin.view', fn (User $user) => RecycleBin::typesFor($user) !== []);
     }
 
     private function registerRateLimiters(): void

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the platform does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not report security vulnerabilities here**: see SECURITY.md.
+        Never paste passwords, codes, personal data or screenshots showing them.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options: [Public website, Member portal, Staff workspace, Open data API, E-mail, Deployment / hosting, Other]
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: Your role
+      description: Visitor, Member, Hub Director, Programme Officer, Reviewer, Communications Intern or Read-only Staff.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Page address (URL) and time it happened

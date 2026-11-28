@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\Permission;
+use App\Mail\TemplatedMail;
 use App\Models\ApplicationMessage;
 use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Notifications\HubNotification;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Messages between an applicant and Hub staff about one application. Plain
@@ -47,6 +51,7 @@ final class ConversationService
                 icon: 'chat',
                 kind: 'message',
             ));
+            $this->emailApplicant($application, $message, $author, $preview);
         } else {
             $notice = new HubNotification(
                 title: "{$author->name} sent a message",
@@ -64,6 +69,42 @@ final class ConversationService
         }
 
         return $message;
+    }
+
+    /**
+     * E-mail the applicant about a staff message, unless an earlier staff
+     * message is still unread: one e-mail per unread conversation, not one per
+     * message. Mail failures never block the message itself.
+     */
+    private function emailApplicant(ProgramApplication $application, ApplicationMessage $message, User $author, string $preview): void
+    {
+        $applicant = $application->applicant;
+        if (! $applicant || ! $applicant->is_active || ! $applicant->email_verified_at) {
+            return;
+        }
+
+        $alreadyWaiting = ApplicationMessage::query()
+            ->where('program_application_id', $application->id)
+            ->where('from_staff', true)
+            ->whereNull('read_at')
+            ->whereKeyNot($message->id)
+            ->exists();
+        if ($alreadyWaiting) {
+            return;
+        }
+
+        try {
+            Mail::to($applicant)->queue(new TemplatedMail('application_message', [
+                'name' => $applicant->name,
+                'first_name' => $applicant->firstName(),
+                'program' => $application->program->title,
+                'reference' => $application->reference,
+                'sender' => $author->name.' (UEW Innovation Hub)',
+                'preview' => $preview,
+            ], route('portal.applications.show', $application).'#messages'));
+        } catch (Throwable $e) {
+            Log::warning('Application message e-mail could not be queued.', ['application' => $application->id, 'error' => $e->getMessage()]);
+        }
     }
 
     /** Mark the other side's messages as read for the viewer. */

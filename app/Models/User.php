@@ -81,6 +81,7 @@ class User extends Authenticatable
             'onboarded_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 

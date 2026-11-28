@@ -75,6 +75,15 @@ final class EmailTemplates
                 'placeholders' => $common + ['program' => 'Programme title', 'reference' => 'Application reference', 'status' => 'New status', 'status_message' => 'Standard text for the status', 'decision_message' => 'Optional message written by the reviewer'],
                 'action' => 'View my application',
             ],
+            'application_message' => [
+                'name' => 'New message from the Hub',
+                'description' => 'Sent to the applicant when staff send a message about their application. Only the first unread message triggers an e-mail, so a conversation never floods their inbox.',
+                'group' => 'Applications',
+                'subject' => 'New message about your application to {{program}}',
+                'body' => "Hello {{first_name}},\n\n{{sender}} sent you a message about your application to **{{program}}** ({{reference}}):\n\n> {{preview}}\n\nSign in to read the full message and reply.",
+                'placeholders' => $common + ['program' => 'Programme title', 'reference' => 'Application reference', 'sender' => 'Name of the staff member', 'preview' => 'Start of the message'],
+                'action' => 'Read and reply',
+            ],
             'program_launched' => [
                 'name' => 'New programme announcement',
                 'description' => 'Sent to opted-in members whose interests match, when staff publish a programme with "notify members" ticked.',

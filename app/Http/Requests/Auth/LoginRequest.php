@@ -7,6 +7,7 @@ namespace App\Http\Requests\Auth;
 use App\Console\Commands\SecureDemoAccounts;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\CompromisedPasswords;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -83,8 +84,16 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        /** @var User */
-        return Auth::user();
+        /** @var User $user */
+        $user = Auth::user();
+
+        // A password that was exposed still works once, but only to replace it.
+        if (CompromisedPasswords::isLeaked($credentials['password']) && ! $user->must_change_password) {
+            $user->forceFill(['must_change_password' => true])->save();
+            app(AuditLogger::class)->record('auth.leaked_password_used', "{$user->email} signed in with an exposed password and must choose a new one", $user, actor: $user);
+        }
+
+        return $user;
     }
 
     private function hit(): void

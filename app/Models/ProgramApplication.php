@@ -113,6 +113,14 @@ class ProgramApplication extends Model
         return $this->applicant ? Demographics::snapshot($this->applicant) : [];
     }
 
+    /** A withdrawn application can be started again while its programme accepts applications. */
+    public function canReapply(): bool
+    {
+        return $this->exists
+            && $this->status === ApplicationStatus::Withdrawn
+            && $this->program?->isAcceptingApplications() === true;
+    }
+
     public function isEditable(): bool
     {
         return $this->status === ApplicationStatus::Draft;

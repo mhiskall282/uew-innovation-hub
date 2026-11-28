@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/mhiskall282/uew-innovation-hub/security/advisories/new
+    about: Report privately. Please do not open a public issue for security problems.
+  - name: Questions about using the platform
+    url: https://github.com/mhiskall282/uew-innovation-hub/blob/main/docs/02-user-guide/user-faq.md
+    about: The user FAQ answers most questions about accounts, applications and e-mails.

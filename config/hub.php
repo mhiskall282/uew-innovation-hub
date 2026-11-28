@@ -47,10 +47,23 @@ return [
     'block_default_passwords' => (bool) env('BLOCK_DEFAULT_PASSWORDS', false),
 
     /*
+    | Extra SHA-256 hashes of passwords known to be exposed (comma-separated),
+    | on top of App\Support\CompromisedPasswords. Accounts that sign in with one
+    | must choose a new password. Never put the plain password anywhere.
+    */
+    'leaked_password_sha256' => array_values(array_filter(array_map('trim', explode(',', (string) env('LEAKED_PASSWORD_SHA256', ''))))),
+
+    /*
     | Allow search engines to index the public site. Off by default so test and
     | staging sites are never indexed; set SEARCH_INDEXING=true for the launch.
     */
     'search_indexing' => (bool) env('SEARCH_INDEXING', false),
+
+    /*
+    | True on hosts whose container disk is wiped on deploy (Render and Vercel set
+    | these variables themselves). Used by hub:doctor to warn about local disks.
+    */
+    'ephemeral_disk' => (bool) (env('EPHEMERAL_DISK') ?? (env('RENDER') || env('VERCEL'))),
 
     /* Disk for gallery photos: 'gallery' (container disk) or 's3'. */
     'gallery_disk' => env('GALLERY_DISK', 'gallery'),

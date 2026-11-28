@@ -14,6 +14,7 @@ use App\Models\ProgramApplication;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\MetricsService;
+use App\Support\DeploymentChecks;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,6 +27,8 @@ class DashboardController extends Controller
 
         return view('workspace.dashboard', [
             'stats' => $metrics->workspaceStats(),
+            // Hosting and security settings that need the Hub Director's attention (hub:doctor).
+            'configurationRisks' => $user->hasPermission(Permission::SettingsManage) ? DeploymentChecks::problems() : [],
             'openApplicationCount' => $reviewer ? $metrics->openApplicationCount() : 0,
             'memberCount' => $user->hasPermission(Permission::MembersManage) ? User::members()->count() : null,
             'openPrograms' => $user->hasPermission(Permission::ProgramsManage)

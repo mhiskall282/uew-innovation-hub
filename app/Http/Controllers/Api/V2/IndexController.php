@@ -25,10 +25,11 @@ class IndexController extends ApiController
                 'programmes' => route('api.v2.programmes.index'),
                 'albums' => route('api.v2.albums.index'),
                 'community' => route('api.v2.community'),
+                'deletions' => route('api.v2.deletions'),
             ],
             'conventions' => [
                 'pagination' => 'cursor: pass meta.next_cursor as ?cursor=; limit 1-'.config('api.v2.max_limit'),
-                'sync' => '?updated_since=<ISO 8601> on every list',
+                'sync' => '?updated_since=<ISO 8601> on every list, then /deletions?updated_since= for records that left (kept '.config('api.v2.tombstone_days').' days)',
                 'ids' => 'strings; treat as opaque',
                 'money' => '{ "amount": "1000.00", "currency": "GHS" }',
                 'caching' => 'ETag + If-None-Match returns 304',

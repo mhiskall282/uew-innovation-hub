@@ -36,6 +36,8 @@ final class UserService
         $user->role = Role::from($data['role']);
         $user->is_active = true;
         $user->email_verified_at = now(); // issued by the Hub Director
+        // The Hub Director knows this password, so the new colleague must replace it.
+        $user->must_change_password = true;
         $user->save();
 
         $this->audit->record('user.created', "Created staff account for {$user->name} ({$user->role->label()})", $user);
@@ -58,7 +60,7 @@ final class UserService
             $this->guardLastAdministrator($user, 'role', 'This is the only active Hub Director. Assign another Hub Director first.');
         }
 
-        return DB::transaction(function () use ($user, $data) {
+        return DB::transaction(function () use ($user, $data, $actor) {
             $user->fill([
                 'name' => $data['name'],
                 'email' => mb_strtolower($data['email']),
@@ -69,6 +71,8 @@ final class UserService
             $passwordChanged = ! empty($data['password']);
             if ($passwordChanged) {
                 $user->password = $data['password'];
+                // Set by someone else: the owner must choose their own at next sign-in.
+                $user->must_change_password = ! $actor?->is($user);
             }
 
             $changes = $this->audit->diff($user);
@@ -110,6 +114,7 @@ final class UserService
     public function changeOwnPassword(User $user, string $password): void
     {
         $user->password = $password;
+        $user->must_change_password = false;
         $user->save();
         $this->revokeOtherSessions($user);
 
@@ -141,12 +146,23 @@ final class UserService
     public function resetPassword(User $user, string $password): void
     {
         $user->password = $password;
+        $user->must_change_password = false;
         $user->email_verified_at ??= now();
         $user->save();
         $this->revokeOtherSessions($user);
 
         $this->audit->record('auth.password_reset', "{$user->email} reset their password with an e-mail code", $user, actor: $user);
         $this->notifyPasswordChange($user);
+    }
+
+    /** Ends every session of the user, including the current one (account erasure). */
+    public function signOutEverywhere(User $user): void
+    {
+        $user->setRememberToken(Str::random(60));
+        $user->saveQuietly();
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
     }
 
     public function signOutOtherSessions(User $user): void

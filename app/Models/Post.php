@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\PostType;
 use App\Models\Concerns\HasUniqueSlug;
+use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Post extends Model
 {
-    use HasFactory, HasUniqueSlug, Searchable, SoftDeletes;
+    use HasFactory, HasUniqueSlug, RecordsApiTombstones, Searchable, SoftDeletes;
 
     protected $fillable = [
         'title',
@@ -80,5 +81,21 @@ class Post extends Model
     public function readingMinutes(): int
     {
         return max(1, (int) ceil(str_word_count(strip_tags((string) $this->content)) / 200));
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'news';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->slug;
+    }
+
+    public function isApiVisible(): bool
+    {
+        return $this->published_at !== null && $this->published_at->lte(now());
     }
 }

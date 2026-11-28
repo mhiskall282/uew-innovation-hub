@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\FlushesMetrics;
+use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class Organization extends Model
 {
-    use FlushesMetrics, HasFactory, Searchable;
+    use FlushesMetrics, HasFactory, RecordsApiTombstones, Searchable;
 
     protected $fillable = [
         'name',
@@ -29,5 +30,21 @@ class Organization extends Model
         return $this->belongsToMany(Project::class, 'project_organizations')
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */
+    public function apiResource(): string
+    {
+        return 'partners';
+    }
+
+    public function apiId(): string
+    {
+        return (string) $this->getKey();
+    }
+
+    public function isApiVisible(): bool
+    {
+        return true;
     }
 }

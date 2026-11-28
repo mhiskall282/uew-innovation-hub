@@ -53,7 +53,8 @@ class ApplicationController extends Controller
 
         return view('workspace.applications.show', [
             'application' => $application,
-            'statuses' => ApplicationStatus::reviewable(),
+            // Only moves the review workflow allows (ApplicationStatus::nextStatuses()).
+            'statuses' => $application->status->reviewOptions(),
             'achievementTypes' => AchievementType::options(),
             'history' => ActivityLog::query()
                 ->with('user:id,name')
