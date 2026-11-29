@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\SystemHealth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -17,6 +19,10 @@ use Illuminate\Support\Facades\Schedule;
 | Notifications, the audit log and soft-deleted records are kept until the Hub
 | agrees a retention policy (docs/07-database/data-retention.md).
 */
+
+// Heartbeat for the System health page: proves the scheduler is running.
+Schedule::call(fn () => Cache::put(SystemHealth::SCHEDULER_HEARTBEAT_KEY, now()->toIso8601String(), now()->addHour()))
+    ->everyMinute()->name('hub:heartbeat')->onOneServer();
 
 Schedule::command('model:prune')->daily()->at('02:00')->withoutOverlapping()->onOneServer();
 Schedule::command('queue:prune-failed', ['--hours' => 720])->daily()->at('02:15')->onOneServer();

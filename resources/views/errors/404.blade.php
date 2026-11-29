@@ -1,1 +1,6 @@
-@include('errors.layout', ['code' => 404, 'title' => 'Page not found', 'message' => 'The page you are looking for does not exist or has been moved.'])
+@include('errors.layout', [
+    'code' => 404, 'icon' => 'search', 'tone' => 'blue',
+    'title' => 'We could not find that page',
+    'message' => 'The page may have moved, been unpublished, or the address may have a typo.',
+    'hint' => 'Check the address, or use one of the links to find what you need.',
+])

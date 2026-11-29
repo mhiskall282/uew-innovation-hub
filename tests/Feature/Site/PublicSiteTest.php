@@ -137,6 +137,6 @@ class PublicSiteTest extends TestCase
 
     public function test_unknown_pages_use_the_branded_404(): void
     {
-        $this->get('/does-not-exist')->assertNotFound()->assertSee('Page not found');
+        $this->get('/does-not-exist')->assertNotFound()->assertSee('We could not find that page');
     }
 }

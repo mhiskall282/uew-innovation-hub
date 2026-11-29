@@ -39,6 +39,7 @@
             ['label' => 'Roles & permissions', 'icon' => 'shield', 'route' => 'workspace.roles.index', 'match' => 'workspace.roles.*', 'can' => 'users.manage'],
             ['label' => 'Site settings', 'icon' => 'cog', 'route' => 'workspace.settings.edit', 'match' => 'workspace.settings.*', 'can' => 'settings.manage'],
             ['label' => 'E-mail templates', 'icon' => 'mail', 'route' => 'workspace.templates.index', 'match' => 'workspace.templates.*', 'can' => 'settings.manage'],
+            ['label' => 'System health', 'icon' => 'power', 'route' => 'workspace.health.index', 'match' => 'workspace.health.*', 'can' => 'settings.manage'],
             ['label' => 'Audit log', 'icon' => 'clock', 'route' => 'workspace.audit.index', 'match' => 'workspace.audit.*', 'can' => 'audit.view'],
             ['label' => 'Deleted items', 'icon' => 'trash', 'route' => 'workspace.recycle-bin.index', 'match' => 'workspace.recycle-bin.*', 'can' => 'recycle-bin.view'],
         ],

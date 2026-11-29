@@ -1,1 +1,6 @@
-@include('errors.layout', ['code' => 500, 'title' => 'Something went wrong', 'message' => 'An unexpected error occurred. It has been logged and the team will look into it. Please try again shortly.'])
+@include('errors.layout', [
+    'code' => 500, 'icon' => 'warning', 'tone' => 'red',
+    'title' => 'Something went wrong on our side',
+    'message' => 'The error has been recorded and the Hub team can see it on the System health page. It was not caused by anything you did.',
+    'hint' => 'Please try again in a few minutes. If it keeps happening, contact the Hub and quote the reference below.',
+])

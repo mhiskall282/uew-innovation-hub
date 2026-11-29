@@ -12,6 +12,9 @@
 return [
 
     'name' => 'UEW Innovation Hub',
+
+    /* Deployed git commit, shown on System health (Render sets RENDER_GIT_COMMIT). */
+    'release' => env('APP_RELEASE', env('RENDER_GIT_COMMIT')),
     'institution' => 'University of Education, Winneba',
     'contact_email' => env('HUB_CONTACT_EMAIL', 'innovationhub@uew.edu.gh'),
     'address' => 'P.O. Box 25, Winneba, Central Region, Ghana',

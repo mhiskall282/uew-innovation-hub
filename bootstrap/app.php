@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Middleware\ApiVersion;
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\EnsurePasswordIsCurrent;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ErrorTracker;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -34,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.version' => ApiVersion::class,
         ]);
 
+        // First, so every log line, error page and error event carries the same id.
+        $middleware->prepend(AssignRequestId::class);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->appendToGroup('web', EnsurePasswordIsCurrent::class);
 
@@ -48,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeUrl() ?? route('site.home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Server errors also go to the System health page (grouped, scrubbed, never blocking).
+        $exceptions->report(fn (Throwable $e) => ErrorTracker::record($e));
         // The public API always answers in the same JSON envelope.
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
 

@@ -36,3 +36,10 @@ yarn-error.log
 /playwright-report/
 /storage/coverage*
 /storage/pw-install.log
+
+# Local copy of hosting secrets (Render dashboard values). Never commit.
+.env.render
+
+# Internal reference documents (not for the public repository).
+/AmaliTech Coding Standards*.pdf
+storage/standards.txt

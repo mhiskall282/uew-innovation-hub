@@ -248,6 +248,10 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
 
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [Workspace\SettingsController::class, 'edit'])->name('settings.edit');
+        Route::get('/health', [Workspace\SystemHealthController::class, 'index'])->name('health.index');
+        Route::post('/health/errors/{error}/resolve', [Workspace\SystemHealthController::class, 'resolve'])->whereNumber('error')->name('health.errors.resolve');
+        Route::post('/health/jobs/{uuid}/retry', [Workspace\SystemHealthController::class, 'retryJob'])->whereUuid('uuid')->name('health.jobs.retry');
+        Route::delete('/health/jobs/{uuid}', [Workspace\SystemHealthController::class, 'forgetJob'])->whereUuid('uuid')->name('health.jobs.forget');
         Route::put('/settings', [Workspace\SettingsController::class, 'update'])->name('settings.update');
         Route::put('/settings/mail', [Workspace\SettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('/settings/mail/test', [Workspace\SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
