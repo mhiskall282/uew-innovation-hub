@@ -1,6 +1,6 @@
 <x-layouts.site title="Community" description="The most active innovators in the UEW Innovation Hub community: winners, alumni, mentors and incubatees.">
-    <x-ui.page-hero eyebrow="Community" title="Innovators of the Hub" photo="monument">
-        Members earn XP by applying, reporting progress and winning. Badges mark winners, finalists, incubatees, alumni and mentors. Members choose whether to appear here.
+    <x-ui.page-hero :eyebrow="site_content('community.eyebrow')" :title="site_content('community.title')" photo="monument">
+        {{ site_content('community.intro') }}
         @guest
             <x-slot:below>
                 <div class="flex flex-wrap gap-3">

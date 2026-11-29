@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\SiteContent;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -66,7 +67,7 @@ final class SettingsService
             'mail_password' => null,
             'mail_from_address' => null,
             'mail_from_name' => null,
-        ];
+        ] + SiteContent::defaults();
     }
 
     /** @return array<string, mixed> */

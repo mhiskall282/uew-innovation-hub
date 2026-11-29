@@ -1,6 +1,6 @@
 <x-layouts.site title="Projects" description="Research and innovation projects supported by the UEW Innovation Hub.">
-    <x-ui.page-hero eyebrow="Portfolio" title="Projects" photo="study-kiosk">
-        Projects led by UEW researchers with funding and support from the Innovation Hub and our partners.
+    <x-ui.page-hero :eyebrow="site_content('projects.eyebrow')" :title="site_content('projects.title')" photo="study-kiosk">
+        {{ site_content('projects.intro') }}
         <x-slot:below>
             <form method="GET" action="{{ route('site.projects.index') }}" class="grid gap-3 rounded-2xl bg-white p-3 text-slate-800 shadow-card-hover sm:grid-cols-12" role="search">
                 <label class="relative sm:col-span-6">

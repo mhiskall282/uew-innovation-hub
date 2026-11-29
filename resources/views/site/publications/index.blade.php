@@ -1,6 +1,6 @@
 <x-layouts.site title="Publications" description="Research papers, policy briefs, newsletters and reports from the UEW Innovation Hub.">
-    <x-ui.page-hero eyebrow="Library" title="Publications" photo="creative-arts">
-        Research papers, policy briefs, newsletters and reports from Hub projects. PDFs are free to read and share.
+    <x-ui.page-hero :eyebrow="site_content('publications.eyebrow')" :title="site_content('publications.title')" photo="creative-arts">
+        {{ site_content('publications.intro') }}
         <x-slot:below>
             <form method="GET" class="flex max-w-3xl flex-col gap-3 text-slate-800 sm:flex-row" role="search">
                 @if ($activeType)<input type="hidden" name="type" value="{{ $activeType }}">@endif

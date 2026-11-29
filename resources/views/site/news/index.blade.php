@@ -1,6 +1,6 @@
 <x-layouts.site title="News" description="News, stories and announcements from the UEW Innovation Hub.">
-    <x-ui.page-hero eyebrow="Newsroom" title="News and stories" photo="north-campus">
-        Announcements, funding calls and stories from our researchers and partners.
+    <x-ui.page-hero :eyebrow="site_content('news.eyebrow')" :title="site_content('news.title')" photo="north-campus">
+        {{ site_content('news.intro') }}
         <x-slot:below>
             <nav class="flex flex-wrap gap-2" aria-label="Filter by type">
                 <a href="{{ route('site.news.index') }}" @class(['rounded-full px-3.5 py-1.5 text-xs font-semibold ring-1 ring-inset', 'bg-uew-navy text-white ring-uew-navy' => ! $activeType, 'bg-white text-slate-600 ring-slate-300 hover:bg-slate-50' => $activeType])>Everything</a>

@@ -4,14 +4,6 @@
             'STEM' => 'beaker', 'Educational Tech' => 'sparkles', 'Agriculture' => 'globe',
             'Inclusive Education' => 'users', 'Digital Humanities' => 'book', 'Community Outreach' => 'map-pin',
         ];
-        $areaCopy = [
-            'STEM' => 'Science, robotics and maths teaching that works in Ghanaian classrooms.',
-            'Educational Tech' => 'Digital tools and local-language AI for teachers and learners.',
-            'Agriculture' => 'Climate-smart farming and agri-tech for youth employment.',
-            'Inclusive Education' => 'Assistive technology and courseware for learners with disabilities.',
-            'Digital Humanities' => 'Preserving and teaching Ghanaian languages, history and culture.',
-            'Community Outreach' => 'Clean water, health and enterprise projects with local communities.',
-        ];
     @endphp
 
     {{-- Hero --}}
@@ -29,11 +21,11 @@
                 <div class="flex items-center gap-4">
                     <img src="{{ asset('images/uew/uew-logo.png') }}" alt="University of Education, Winneba crest" width="56" height="55" class="size-14 rounded-full bg-white p-1 shadow-lg shadow-black/30">
                     <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-uew-gold-light ring-1 ring-white/15 ring-inset backdrop-blur">
-                        <x-ui.icon name="academic" class="size-4" /> {{ $content['hero_eyebrow'] }}
+                        <x-ui.icon name="academic" class="size-4" /> {{ site_content('hero_eyebrow') }}
                     </p>
                 </div>
-                <h1 class="mt-6 text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">{{ $content['hero_title'] }}</h1>
-                <p class="mt-6 max-w-xl text-base leading-relaxed text-blue-100/80 sm:text-lg">{{ $content['hero_subtitle'] }}</p>
+                <h1 class="mt-6 text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">{{ site_content('hero_title') }}</h1>
+                <p class="mt-6 max-w-xl text-base leading-relaxed text-blue-100/80 sm:text-lg">{{ site_content('hero_subtitle') }}</p>
                 <div class="mt-9 flex flex-wrap gap-3">
                     <x-ui.button :href="route('site.programs.index')" variant="gold" size="lg" icon-right="arrow-right">See open programmes</x-ui.button>
                     <x-ui.button :href="route('site.projects.index')" variant="light" size="lg">Explore our projects</x-ui.button>
@@ -72,8 +64,8 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-xs font-bold tracking-widest text-uew-gold-dark uppercase">Apply now</p>
-                        <h2 id="programmes-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Open opportunities</h2>
-                        <p class="mt-2 max-w-2xl text-slate-600">Grants, fellowships, incubation, training and events from the Hub. Create a free account to apply.</p>
+                        <h2 id="programmes-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ site_content('home.programmes_title') }}</h2>
+                        <p class="mt-2 max-w-2xl text-slate-600">{{ site_content('home.programmes_intro') }}</p>
                     </div>
                     <x-ui.button :href="route('site.programs.index')" variant="secondary" icon-right="arrow-right">All programmes</x-ui.button>
                 </div>
@@ -90,8 +82,8 @@
     <section class="mx-auto max-w-7xl px-6 py-20" aria-labelledby="focus-heading">
         <div class="max-w-2xl">
             <p class="text-xs font-bold tracking-widest text-uew-gold-dark uppercase">What we work on</p>
-            <h2 id="focus-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Six focus areas</h2>
-            <p class="mt-3 text-slate-600">Every project the Hub supports sits in one of these areas, chosen for where UEW's expertise in education can do the most good.</p>
+            <h2 id="focus-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ site_content('home.focus_title') }}</h2>
+            <p class="mt-3 text-slate-600">{{ site_content('home.focus_intro') }}</p>
         </div>
         <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($focusAreas as $area => $count)
@@ -103,7 +95,7 @@
                         <span class="font-mono text-xs font-semibold text-slate-500">{{ $count }} {{ Str::plural('project', $count) }}</span>
                     </div>
                     <h3 class="mt-5 font-bold text-slate-900 group-hover:text-uew-royal">{{ $area }}</h3>
-                    <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{{ $areaCopy[$area] ?? '' }}</p>
+                    <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{{ site_content('focus.'.$area) }}</p>
                 </a>
             @endforeach
         </div>
@@ -116,7 +108,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-xs font-bold tracking-widest text-uew-gold-dark uppercase">In progress</p>
-                        <h2 id="projects-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Current projects</h2>
+                        <h2 id="projects-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ site_content('home.projects_title') }}</h2>
                     </div>
                     <x-ui.button :href="route('site.projects.index')" variant="secondary" icon-right="arrow-right">All projects</x-ui.button>
                 </div>
@@ -133,7 +125,7 @@
     <section class="mx-auto grid max-w-7xl gap-14 px-6 py-20 lg:grid-cols-12">
         <div class="lg:col-span-7">
             <div class="flex items-end justify-between gap-4">
-                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Latest news</h2>
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ site_content('home.news_title') }}</h2>
                 <a href="{{ route('site.news.index') }}" class="text-sm font-semibold text-uew-royal hover:underline">All news</a>
             </div>
             <div class="mt-6 grid gap-5 sm:grid-cols-2">
@@ -146,7 +138,7 @@
         </div>
         <div class="lg:col-span-5">
             <div class="flex items-end justify-between gap-4">
-                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Publications</h2>
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ site_content('home.publications_title') }}</h2>
                 <a href="{{ route('site.publications.index') }}" class="text-sm font-semibold text-uew-royal hover:underline">Library</a>
             </div>
             <ul class="mt-6 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
@@ -174,7 +166,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="font-mono text-[11px] font-bold tracking-[0.2em] text-uew-gold-light uppercase">Gallery</p>
-                        <h2 id="moments-heading" class="mt-2 text-3xl font-extrabold tracking-tight">Moments from the Hub</h2>
+                        <h2 id="moments-heading" class="mt-2 text-3xl font-extrabold tracking-tight">{{ site_content('home.gallery_title') }}</h2>
                         <p class="mt-2 max-w-2xl text-blue-100/80">Pitch days, bootcamps, workshops and community projects.</p>
                     </div>
                     <x-ui.button :href="route('site.gallery.index')" variant="light" icon-right="arrow-right">See all photos</x-ui.button>
@@ -199,7 +191,7 @@
     @if ($partners->isNotEmpty())
         <section class="border-y border-slate-200 bg-white py-14" aria-labelledby="partners-heading">
             <div class="mx-auto max-w-7xl px-6">
-                <h2 id="partners-heading" class="text-center text-xs font-bold tracking-widest text-slate-500 uppercase">Working with</h2>
+                <h2 id="partners-heading" class="text-center text-xs font-bold tracking-widest text-slate-500 uppercase">{{ site_content('home.partners_title') }}</h2>
                 <ul class="mt-8 flex flex-wrap items-center justify-center gap-3">
                     @foreach ($partners as $partner)
                         <li class="rounded-full border border-slate-200 bg-uew-canvas px-4 py-2 text-sm font-semibold text-slate-700">{{ $partner->name }}</li>
@@ -216,8 +208,8 @@
             <div class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-uew-purple/40 blur-3xl"></div>
             <div class="relative grid items-center gap-8 lg:grid-cols-3">
                 <div class="lg:col-span-2">
-                    <h2 class="text-3xl font-extrabold tracking-tight">{{ $content['cta_title'] }}</h2>
-                    <p class="mt-3 max-w-2xl text-blue-100/80">{{ $content['cta_text'] }}</p>
+                    <h2 class="text-3xl font-extrabold tracking-tight">{{ site_content('cta_title') }}</h2>
+                    <p class="mt-3 max-w-2xl text-blue-100/80">{{ site_content('cta_text') }}</p>
                 </div>
                 <div class="flex flex-wrap gap-3 lg:justify-end">
                     @guest

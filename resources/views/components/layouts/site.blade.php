@@ -112,7 +112,7 @@
                     <x-ui.crest class="size-10" />
                     <span class="text-base font-bold text-white">UEW Innovation Hub</span>
                 </div>
-                <p class="mt-4 max-w-md text-sm leading-relaxed">{{ $s['footer_about'] }}</p>
+                <p class="mt-4 max-w-md text-sm leading-relaxed">{{ site_content('footer_about') }}</p>
                 <p class="mt-4 inline-flex items-center gap-2 text-xs text-blue-100/60">
                     <x-ui.icon name="map-pin" class="size-4 text-uew-gold" /> {{ $s['address'] }}
                 </p>

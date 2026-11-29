@@ -1,6 +1,6 @@
 <x-layouts.site title="Programmes" description="Grants, fellowships, incubation, competitions, training and events at the UEW Innovation Hub.">
-    <x-ui.page-hero eyebrow="Opportunities" title="Programmes" photo="study-kiosk">
-        Grants, fellowships, incubation cohorts, competitions, training and events. Create a free account once, then apply to any open programme and follow your applications online.
+    <x-ui.page-hero :eyebrow="site_content('programmes.eyebrow')" :title="site_content('programmes.title')" photo="study-kiosk">
+        {{ site_content('programmes.intro') }}
         @guest
             <x-slot:below>
                 <div class="flex flex-wrap gap-3">

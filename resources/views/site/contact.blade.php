@@ -1,6 +1,6 @@
 <x-layouts.site title="Contact us" description="Get in touch with the UEW Innovation Hub about projects, partnerships, funding or media enquiries.">
-    <x-ui.page-hero eyebrow="Contact" title="Get in touch" photo="north-campus">
-        Questions about a project, partnering with the Hub, funding or media requests. We usually reply within two working days.
+    <x-ui.page-hero :eyebrow="site_content('contact.eyebrow')" :title="site_content('contact.title')" photo="north-campus">
+        {{ site_content('contact.intro') }}
     </x-ui.page-hero>
 
     <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-12">
@@ -70,8 +70,8 @@
             @if (session('contact_sent'))
                 <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center" role="status">
                     <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-white text-emerald-600 shadow-sm"><x-ui.icon name="check-circle" class="size-7" /></span>
-                    <h2 class="mt-4 text-xl font-bold text-slate-900">Message sent</h2>
-                    <p class="mt-2 text-slate-600">Thank you for contacting the UEW Innovation Hub. A member of the team will reply by email.</p>
+                    <h2 class="mt-4 text-xl font-bold text-slate-900">{{ site_content('contact.success_title') }}</h2>
+                    <p class="mt-2 text-slate-600">{{ site_content('contact.success_text') }}</p>
                     <x-ui.button :href="route('site.contact')" variant="secondary" class="mt-6">Send another message</x-ui.button>
                 </div>
             @else

@@ -1,6 +1,6 @@
 <x-layouts.site title="Gallery" description="Photos from UEW Innovation Hub events: pitch days, bootcamps, workshops and community projects.">
-    <x-ui.page-hero eyebrow="Gallery" title="Moments from the Hub" photo="monument">
-        Pitch days, bootcamps, workshops and community projects from the UEW Innovation Hub.
+    <x-ui.page-hero :eyebrow="site_content('gallery.eyebrow')" :title="site_content('gallery.title')" photo="monument">
+        {{ site_content('gallery.intro') }}
     </x-ui.page-hero>
 
     <section class="mx-auto max-w-7xl px-6 py-12">

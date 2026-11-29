@@ -226,6 +226,8 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
 
     Route::middleware('can:pages.manage')->group(function () {
         Route::resource('pages', Workspace\PageController::class)->except('show');
+        Route::get('/content', [Workspace\SiteContentController::class, 'edit'])->name('content.edit');
+        Route::put('/content', [Workspace\SiteContentController::class, 'update'])->name('content.update');
     });
 
     Route::middleware('can:messages.manage')->group(function () {

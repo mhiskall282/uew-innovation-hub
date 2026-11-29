@@ -1,6 +1,6 @@
 <x-layouts.site title="Partners" description="Funders, government agencies and institutions working with the UEW Innovation Hub.">
-    <x-ui.page-hero eyebrow="Collaboration" title="Our partners" photo="creative-arts">
-        {{ $total }} organisations fund, implement and advise on Hub projects. To partner with us, e-mail <a class="font-semibold hover:underline" href="mailto:{{ config('hub.contact_email') }}">{{ config('hub.contact_email') }}</a>.
+    <x-ui.page-hero :eyebrow="site_content('partners.eyebrow')" :title="site_content('partners.title')" photo="creative-arts">
+        {{ site_content('partners.intro') }} {{ $total }} organisations work with the Hub today. To partner with us, e-mail <a class="font-semibold hover:underline" href="mailto:{{ config('hub.contact_email') }}">{{ config('hub.contact_email') }}</a>.
     </x-ui.page-hero>
 
     <section class="mx-auto max-w-7xl space-y-12 px-6 py-12">

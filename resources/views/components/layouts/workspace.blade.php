@@ -32,6 +32,7 @@
         'Website' => [
             ['label' => 'News & posts', 'icon' => 'newspaper', 'route' => 'workspace.posts.index', 'match' => 'workspace.posts.*', 'can' => 'content.draft'],
             ['label' => 'Gallery', 'icon' => 'photo', 'route' => 'workspace.albums.index', 'match' => 'workspace.albums.*', 'can' => 'content.draft'],
+            ['label' => 'Website content', 'icon' => 'pencil', 'route' => 'workspace.content.edit', 'match' => 'workspace.content.*', 'can' => 'pages.manage'],
             ['label' => 'Pages', 'icon' => 'document', 'route' => 'workspace.pages.index', 'match' => 'workspace.pages.*', 'can' => 'pages.manage'],
         ],
         'Administration' => [
