@@ -106,7 +106,9 @@ class PermissionGroupTest extends TestCase
         $officer = $this->staff(Role::Officer, ['name' => 'Efua Officer']);
         $group = $this->makeGroup(['users.manage'], [$officer], 'Deputies');
 
-        $this->actingAs($admin)->get(route('workspace.groups.index'))->assertOk()->assertSee('Deputies')->assertSee('Efua Officer');
+        $this->actingAs($admin)->get(route('workspace.groups.index'))->assertOk()->assertSee('Deputies')->assertSee('Efua Officer')
+            ->assertSee('“Gallery publishers”', false)
+            ->assertDontSee('&amp;quot;', false); // text must be escaped once, never twice
         $this->actingAs($admin)->get(route('workspace.groups.create'))->assertOk()->assertSee('Manage staff accounts and roles');
         $this->actingAs($admin)->get(route('workspace.groups.edit', $group))->assertOk()->assertSee('Edit Deputies');
     }

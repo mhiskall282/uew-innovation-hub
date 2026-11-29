@@ -23,7 +23,7 @@
                                 <form method="POST" action="{{ route('workspace.organizations.partners.resend', [$organization, $account]) }}">@csrf<x-ui.button type="submit" variant="ghost" size="xs" icon="mail">Resend invitation</x-ui.button></form>
                             @endif
                             <x-ui.confirm-form :action="route('workspace.organizations.partners.toggle', [$organization, $account])" method="PATCH"
-                                :message="$account->is_active ? 'Deactivate '.e($account->name).'? They are signed out at once.' : 'Let '.e($account->name).' sign in again?'"
+                                :message="$account->is_active ? 'Deactivate '.$account->name.'? They are signed out at once.' : 'Let '.$account->name.' sign in again?'"
                                 :label="$account->is_active ? 'Deactivate' : 'Reactivate'" :variant="$account->is_active ? 'danger-ghost' : 'ghost'" :icon="$account->is_active ? 'lock' : 'check'" size="xs" />
                         </span>
                     </li>

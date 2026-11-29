@@ -10,10 +10,9 @@ use App\Models\ApplicationMessage;
 use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Notifications\HubNotification;
-use Illuminate\Support\Facades\Log;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * Messages between an applicant and Hub staff about one application. Plain
@@ -93,18 +92,14 @@ final class ConversationService
             return;
         }
 
-        try {
-            Mail::to($applicant)->queue(new TemplatedMail('application_message', [
-                'name' => $applicant->name,
-                'first_name' => $applicant->firstName(),
-                'program' => $application->program->title,
-                'reference' => $application->reference,
-                'sender' => $author->name.' (UEW Innovation Hub)',
-                'preview' => $preview,
-            ], route('portal.applications.show', $application).'#messages'));
-        } catch (Throwable $e) {
-            Log::warning('Application message e-mail could not be queued.', ['application' => $application->id, 'error' => $e->getMessage()]);
-        }
+        BestEffort::run('Application message e-mail', fn () => Mail::to($applicant)->queue(new TemplatedMail('application_message', [
+            'name' => $applicant->name,
+            'first_name' => $applicant->firstName(),
+            'program' => $application->program->title,
+            'reference' => $application->reference,
+            'sender' => $author->name.' (UEW Innovation Hub)',
+            'preview' => $preview,
+        ], route('portal.applications.show', $application).'#messages')), ['application' => $application->id]);
     }
 
     /** Mark the other side's messages as read for the viewer. */

@@ -24,7 +24,7 @@
                             {{ $token->last_used_at ? 'last used '.$token->last_used_at->diffForHumans() : 'never used' }}
                         </span>
                     </span>
-                    <x-ui.confirm-form :action="route('account.tokens.destroy', $token)" :message="'Revoke &quot;'.e($token->name).'&quot;? Apps using it stop working.'" label="Revoke" size="xs" />
+                    <x-ui.confirm-form :action="route('account.tokens.destroy', $token)" :message="'Revoke “'.$token->name.'”? Apps using it stop working.'" label="Revoke" size="xs" />
                 </li>
             @endforeach
         </ul>

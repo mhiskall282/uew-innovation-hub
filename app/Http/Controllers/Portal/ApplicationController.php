@@ -9,9 +9,11 @@ use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Services\ApplicationService;
 use App\Services\ConversationService;
+use App\Support\ApplicationAnswers;
 use App\Support\FormSchema;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -82,13 +84,12 @@ class ApplicationController extends Controller
             FormSchema::attributes($fields),
         );
 
-        $application = $this->applications->save(
-            $program,
-            $request->user(),
-            $validated['answers'] ?? [],
-            array_filter($request->file('files', []) ?? []),
-            $submitting,
-        );
+        /** @var array<string, UploadedFile> $files keyed by form field key */
+        $files = array_filter($request->file('files', []) ?? []);
+        $form = new ApplicationAnswers($validated['answers'] ?? [], $files);
+        $application = $submitting
+            ? $this->applications->submit($program, $request->user(), $form)
+            : $this->applications->saveDraft($program, $request->user(), $form);
 
         return $submitting
             ? redirect()->route('portal.applications.show', $application)->with('status', 'Application submitted. We have e-mailed you a confirmation.')

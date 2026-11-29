@@ -85,12 +85,6 @@ parameters:
 			path: app/Http/Controllers/Api/V2/PublicationController.php
 
 		-
-			message: '#^Parameter \#4 \$files of method App\\Services\\ApplicationService\:\:save\(\) expects array\<string, Illuminate\\Http\\UploadedFile\>, array\<int, Illuminate\\Http\\UploadedFile\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Portal/ApplicationController.php
-
-		-
 			message: '#^Parameter \#1 \$application of method App\\Services\\ProgressReportService\:\:submit\(\) expects App\\Models\\ProgramApplication, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1

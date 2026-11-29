@@ -7,9 +7,8 @@ namespace App\Services;
 use App\Enums\Permission;
 use App\Models\User;
 use App\Notifications\HubNotification;
-use Illuminate\Support\Facades\Log;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\Notification;
-use Throwable;
 
 /**
  * Sends in-app notifications. Failures are logged and never break the action
@@ -45,10 +44,6 @@ final class NotificationCenter
 
     private function safely(callable $send): void
     {
-        try {
-            $send();
-        } catch (Throwable $e) {
-            Log::warning('In-app notification failed.', ['error' => $e->getMessage()]);
-        }
+        BestEffort::run('In-app notification', $send);
     }
 }

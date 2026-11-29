@@ -8,10 +8,9 @@ use App\Enums\GrantStatus;
 use App\Mail\GrantStatusUpdatedMail;
 use App\Models\GrantApplication;
 use App\Models\User;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 /**
  * Review of legacy grant applications submitted before member accounts and
@@ -45,11 +44,7 @@ final class GrantApplicationService
         });
 
         if ($notifyApplicant && $previous !== $status) {
-            try {
-                Mail::to($application->email)->queue(new GrantStatusUpdatedMail($application));
-            } catch (Throwable $e) {
-                Log::warning('Grant notification could not be queued.', ['error' => $e->getMessage()]);
-            }
+            BestEffort::run('Grant decision e-mail', fn () => Mail::to($application->email)->queue(new GrantStatusUpdatedMail($application)), ['grant' => $application->id]);
         }
 
         return $application;

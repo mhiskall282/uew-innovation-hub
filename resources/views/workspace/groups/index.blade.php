@@ -1,5 +1,5 @@
 <x-layouts.workspace title="Permission groups">
-    <x-ui.page-header title="Permission groups" description="Give chosen staff extra permissions on top of their role, without changing the role itself. For example, a Communications Intern in a &quot;Gallery publishers&quot; group can publish albums. Permissions add up: a person has everything their role allows plus everything their groups allow.">
+    <x-ui.page-header title="Permission groups" description="Give chosen staff extra permissions without changing their role. For example, put a Communications Intern in a “Gallery publishers” group so they can publish albums. Permissions add up: each person keeps everything their role allows and gains everything their groups allow.">
         <x-slot:actions>
             <x-ui.button :href="route('workspace.groups.create')" icon="plus">New group</x-ui.button>
         </x-slot:actions>
@@ -30,7 +30,7 @@
                     @endif
                     <div class="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
                         <x-ui.button :href="route('workspace.groups.edit', $group)" variant="secondary" size="sm" icon="pencil">Edit</x-ui.button>
-                        <x-ui.confirm-form :action="route('workspace.groups.destroy', $group)" :message="'Delete the group &quot;'.e($group->name).'&quot;? Its members lose these extra permissions straight away.'" label="Delete" />
+                        <x-ui.confirm-form :action="route('workspace.groups.destroy', $group)" :message="'Delete the group “'.$group->name.'”? Its members lose these extra permissions straight away.'" label="Delete" />
                     </div>
                 </x-ui.card>
             @endforeach

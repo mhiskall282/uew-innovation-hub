@@ -8,10 +8,9 @@ use App\Enums\Role;
 use App\Mail\TemplatedMail;
 use App\Models\User;
 use App\Models\VerificationCode;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 /**
  * Lifecycle of public member accounts: sign-up, e-mail verification,
@@ -72,11 +71,7 @@ final class MemberService
         $this->audit->record('member.verified', "{$user->email} verified their e-mail ({$method})", $user, actor: $user);
 
         if ($user->isMember()) {
-            try {
-                Mail::to($user)->queue(new TemplatedMail('welcome', ['name' => $user->name, 'first_name' => $user->firstName()], route('portal.dashboard')));
-            } catch (Throwable $e) {
-                Log::warning('Welcome e-mail could not be queued.', ['error' => $e->getMessage()]);
-            }
+            BestEffort::run('Welcome e-mail', fn () => Mail::to($user)->queue(new TemplatedMail('welcome', ['name' => $user->name, 'first_name' => $user->firstName()], route('portal.dashboard'))), ['user' => $user->id]);
         }
     }
 

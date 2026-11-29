@@ -10,14 +10,13 @@ use App\Models\ApplicationMessage;
 use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Models\VerificationCode;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * A member's rights over their own data: see a copy of it (export), correct
@@ -156,14 +155,10 @@ final class MemberDataService
         $this->audit->record('member.email_changed', "{$user->name} changed their e-mail address", $user, ['from' => $oldEmail, 'to' => $newEmail], actor: $user);
 
         // Tell the old address, so a hijacked session cannot move the account silently.
-        try {
-            Mail::raw(
-                "Hello {$user->firstName()},\n\nThe e-mail address on your UEW Innovation Hub account was changed to {$newEmail}. If you did not do this, contact ".config('hub.contact_email').' straight away.',
-                fn ($m) => $m->to($oldEmail)->subject('Your UEW Innovation Hub e-mail address was changed'),
-            );
-        } catch (Throwable $e) {
-            Log::warning('Could not notify the previous e-mail address.', ['user' => $user->id, 'error' => $e->getMessage()]);
-        }
+        BestEffort::run('E-mail-change notice to the previous address', fn () => Mail::raw(
+            "Hello {$user->firstName()},\n\nThe e-mail address on your UEW Innovation Hub account was changed to {$newEmail}. If you did not do this, contact ".config('hub.contact_email').' straight away.',
+            fn ($m) => $m->to($oldEmail)->subject('Your UEW Innovation Hub e-mail address was changed'),
+        ), ['user' => $user->id]);
     }
 
     /** Anonymise the account and sign it out everywhere. Irreversible. */

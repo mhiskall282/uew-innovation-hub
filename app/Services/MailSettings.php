@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\SideEffectFailed;
 use App\Mail\TemplatedMail;
 use App\Models\User;
+use App\Support\BestEffort;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
@@ -62,8 +65,10 @@ final class MailSettings
                     'mail.mailers.smtp.password' => $this->password(),
                 ]);
             }
-        } catch (Throwable) {
-            // Never let mail configuration take the site down.
+        } catch (Throwable $e) {
+            // Never let mail configuration take the site down: keep the .env mailer,
+            // and report it so the Hub sees it on System health.
+            report(new SideEffectFailed('Applying the saved SMTP settings', [], $e));
         }
     }
 
@@ -91,10 +96,7 @@ final class MailSettings
         $this->settings->update($values, redact: ['mail_password']);
 
         // Long-running queue workers read mail settings at boot; restart them.
-        try {
-            Artisan::call('queue:restart');
-        } catch (Throwable) {
-        }
+        BestEffort::run('Restarting queue workers after a mail settings change', fn () => Artisan::call('queue:restart'));
     }
 
     public function hasPassword(): bool
@@ -126,7 +128,10 @@ final class MailSettings
 
         try {
             return Crypt::decryptString($stored);
-        } catch (Throwable) {
+        } catch (DecryptException $e) {
+            // Saved with a different APP_KEY: the password must be entered again.
+            report(new SideEffectFailed('Reading the saved SMTP password (re-enter it in Site settings > E-mail)', [], $e));
+
             return null;
         }
     }

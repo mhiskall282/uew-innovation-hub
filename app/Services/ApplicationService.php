@@ -12,16 +12,15 @@ use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Notifications\HubNotification;
+use App\Support\ApplicationAnswers;
+use App\Support\BestEffort;
 use App\Support\Demographics;
 use App\Support\FormSchema;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 final class ApplicationService
 {
@@ -49,79 +48,99 @@ final class ApplicationService
     }
 
     /**
-     * Save answers as a draft, or submit them.
-     *
-     * @param  array<string, mixed>  $answers  validated answers keyed by field key
-     * @param  array<string, UploadedFile>  $files  validated uploads keyed by field key
+     * Save the answers without submitting, so the member can finish later.
      *
      * @throws ValidationException when the programme stopped accepting applications
      */
-    public function save(Program $program, User $user, array $answers, array $files, bool $submit): ProgramApplication
+    public function saveDraft(Program $program, User $user, ApplicationAnswers $form): ProgramApplication
     {
-        if (! $program->isAcceptingApplications()) {
-            throw ValidationException::withMessages(['application' => 'This programme is no longer accepting applications.']);
-        }
+        $this->ensureAccepting($program);
 
-        [$application, $firstSubmission] = DB::transaction(function () use ($program, $user, $answers, $files, $submit) {
-            $application = $this->forMember($program, $user);
-
-            if ($application->canReapply()) {
-                // Re-applying reuses the row (one application per member and programme).
-                $application->forceFill(['status' => ApplicationStatus::Draft, 'decided_at' => null, 'decision_message' => null, 'score' => null, 'reviewed_by' => null]);
-                $this->audit->record('application.reopened', "{$user->name} re-opened their withdrawn application {$application->reference}", $application, actor: $user);
-            }
-
-            if ($application->exists && ! $application->isEditable()) {
-                throw ValidationException::withMessages(['application' => 'This application has already been submitted and can no longer be changed.']);
-            }
-
-            $stored = $application->answers ?? [];
-            $known = collect($program->fields())->keyBy('key');
-
-            foreach ($known as $key => $field) {
-                if ($field['type'] === 'file') {
-                    if (isset($files[$key])) {
-                        $stored[$key] = $this->documents->replace($stored[$key] ?? null, $files[$key], self::FOLDER, 'application');
-                    }
-
-                    continue;
-                }
-
-                $stored[$key] = $answers[$key] ?? null;
-            }
-
-            // Drop answers for fields that no longer exist on the form.
-            $application->answers = array_intersect_key($stored, $known->all());
-
-            $firstSubmission = $application->submitted_at === null;
-            if ($submit) {
-                $application->status = ApplicationStatus::Submitted;
-                $application->submitted_at = now();
-                $application->applicant_snapshot = Demographics::snapshot($user);
-            }
-
+        return DB::transaction(function () use ($program, $user, $form) {
+            $application = $this->editableApplication($program, $user);
             $isNew = ! $application->exists;
+            $this->storeAnswers($application, $program, $form);
             $application->save();
 
-            if ($submit) {
-                $this->audit->record('application.submitted', "{$user->name} submitted an application to \"{$program->title}\"", $application, actor: $user);
-            } elseif ($isNew) {
+            if ($isNew) {
                 $this->audit->record('application.started', "{$user->name} started an application to \"{$program->title}\"", $application, actor: $user);
             }
+
+            return $application;
+        });
+    }
+
+    /**
+     * Save the answers and send them to the review panel.
+     *
+     * @throws ValidationException when the programme stopped accepting applications
+     */
+    public function submit(Program $program, User $user, ApplicationAnswers $form): ProgramApplication
+    {
+        $this->ensureAccepting($program);
+
+        [$application, $firstSubmission] = DB::transaction(function () use ($program, $user, $form) {
+            $application = $this->editableApplication($program, $user);
+            $firstSubmission = $application->submitted_at === null;
+            $this->storeAnswers($application, $program, $form);
+            $application->status = ApplicationStatus::Submitted;
+            $application->submitted_at = now();
+            $application->applicant_snapshot = Demographics::snapshot($user);
+            $application->save();
+            $this->audit->record('application.submitted', "{$user->name} submitted an application to \"{$program->title}\"", $application, actor: $user);
 
             return [$application, $firstSubmission];
         });
 
         // XP once per application, even if it is withdrawn and submitted again.
-        if ($submit && $firstSubmission) {
+        if ($firstSubmission) {
             $this->engagement->addXp($user, EngagementService::XP_APPLICATION);
         }
+        $this->notifySubmitted($application, $program, $user);
 
-        if ($submit) {
-            $this->notifySubmitted($application, $program, $user);
+        return $application;
+    }
+
+    private function ensureAccepting(Program $program): void
+    {
+        if (! $program->isAcceptingApplications()) {
+            throw ValidationException::withMessages(['application' => 'This programme is no longer accepting applications.']);
+        }
+    }
+
+    /** The member's draft for this programme, reopening a withdrawn one; refuses submitted applications. */
+    private function editableApplication(Program $program, User $user): ProgramApplication
+    {
+        $application = $this->forMember($program, $user);
+
+        if ($application->canReapply()) {
+            // Re-applying reuses the row (one application per member and programme).
+            $application->forceFill(['status' => ApplicationStatus::Draft, 'decided_at' => null, 'decision_message' => null, 'score' => null, 'reviewed_by' => null]);
+            $this->audit->record('application.reopened', "{$user->name} re-opened their withdrawn application {$application->reference}", $application, actor: $user);
+        }
+
+        if ($application->exists && ! $application->isEditable()) {
+            throw ValidationException::withMessages(['application' => 'This application has already been submitted and can no longer be changed.']);
         }
 
         return $application;
+    }
+
+    /** Merges the form into the stored answers, replacing uploaded files and dropping fields the form no longer has. */
+    private function storeAnswers(ProgramApplication $application, Program $program, ApplicationAnswers $form): void
+    {
+        $stored = $application->answers ?? [];
+        $known = collect($program->fields())->keyBy('key');
+
+        foreach ($known as $key => $field) {
+            if ($field['type'] !== 'file') {
+                $stored[$key] = $form->answers[$key] ?? null;
+            } elseif (isset($form->files[$key])) {
+                $stored[$key] = $this->documents->replace($stored[$key] ?? null, $form->files[$key], self::FOLDER, 'application');
+            }
+        }
+
+        $application->answers = array_intersect_key($stored, $known->all());
     }
 
     public function withdraw(ProgramApplication $application, User $user): void
@@ -315,10 +334,6 @@ final class ApplicationService
 
     private function queue(callable $send): void
     {
-        try {
-            $send();
-        } catch (Throwable $e) {
-            Log::warning('Application e-mail could not be queued.', ['error' => $e->getMessage()]);
-        }
+        BestEffort::run('Application e-mail', $send);
     }
 }

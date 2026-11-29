@@ -7,12 +7,11 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Mail\PasswordChangedMail;
 use App\Models\User;
+use App\Support\BestEffort;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * Staff account lifecycle. Role and active status are privileged fields and
@@ -222,10 +221,6 @@ final class UserService
 
     private function notifyPasswordChange(User $user): void
     {
-        try {
-            Mail::to($user->email)->queue(new PasswordChangedMail($user));
-        } catch (Throwable $e) {
-            Log::warning('Password change notice could not be queued.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
-        }
+        BestEffort::run('Password-change notice', fn () => Mail::to($user->email)->queue(new PasswordChangedMail($user)), ['user' => $user->id]);
     }
 }
