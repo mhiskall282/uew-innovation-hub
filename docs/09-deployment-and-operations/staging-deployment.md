@@ -1,6 +1,6 @@
 # Staging Deployment
 
-> **Audience:** Operators, developers · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Operators, developers · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Production deployment](production-deployment.md), [Environment configuration](environment-configuration.md), [Test data management](../10-testing-and-quality/test-data-management.md)
 
 **No separate staging environment exists.** The only hosted instance is https://uew-innovation-hub.onrender.com. It is configured as a test and demo site, not as a production site. This page explains that state and recommends how to create a real staging service.
@@ -17,7 +17,7 @@ Evidence in [`render.yaml`](../../render.yaml):
 | `DOCUMENTS_DISK` | `private` | Uploaded files vanish on redeploy |
 | `plan` (web and database) | `free` | Sleeps after 15 minutes idle; Postgres expires after 30 days |
 | `SEARCH_INDEXING` | not set, so `false` | Site serves `Disallow: /` in `robots.txt` |
-| `autoDeploy` | `true` | Every push to the tracked branch (`main`) deploys |
+| `autoDeployTrigger` | `checksPass` | A `main` commit deploys only after its GitHub CI checks pass |
 
 Testers work against real code from `main`. A bad commit therefore reaches the only hosted site. Do not put real member data on this instance. Demo accounts are listed in `database/seeders/DemoContentSeeder.php`; sign-in uses the `SEED_PASSWORD` value.
 

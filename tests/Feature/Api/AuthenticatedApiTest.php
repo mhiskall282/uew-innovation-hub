@@ -89,7 +89,20 @@ class AuthenticatedApiTest extends TestCase
 
         $this->getJson('/api/v2/me/projects', ['Authorization' => "Bearer {$plain}"])->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.title', 'Confidential Pilot');
+            ->assertJsonPath('data.0.title', 'Confidential Pilot')
+            // Public routes would 404 for an internal project, so links go to the partner portal.
+            ->assertJsonPath('data.0.links.self', null)
+            ->assertJsonPath('data.0.links.html', route('partner.projects.show', $internal));
+    }
+
+    public function test_refusals_explain_what_is_missing(): void
+    {
+        $plain = $this->tokenFor(User::factory()->member()->create(), ['profile:read']);
+
+        $this->getJson('/api/v2/me')->assertUnauthorized()
+            ->assertJsonPath('error.message', 'A valid API token is required. Create one in your account settings.');
+        $this->getJson('/api/v2/me/applications', ['Authorization' => "Bearer {$plain}"])->assertForbidden()
+            ->assertJsonPath('error.message', 'This token does not have the applications:read permission.');
     }
 
     public function test_accounts_can_only_grant_abilities_that_match_their_role(): void

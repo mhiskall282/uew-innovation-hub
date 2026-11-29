@@ -23,7 +23,7 @@ The API is public and needs no key ([authentication.md](authentication.md)). Use
 
 - Do a full sync once with a cursor loop, store records by `id`, and keep the time the sync started.
 - Refresh with `updated_since=<last sync start>` and `If-None-Match` per URL. Deduplicate by `id`, because the filter is inclusive.
-- Run a full resync now and then (for example weekly, or when the user pulls to refresh twice), because `v2` has no tombstones and cannot report unpublished records.
+- After each sync, read `/api/v2/deletions` with the time of the last sync and drop the records it lists. Do a full resync if the app was offline longer than `API_TOMBSTONE_DAYS` (default 180).
 - Treat ids as opaque strings and money as decimal strings.
 - Ignore unknown fields. Show an update prompt if `API-Version` or `GET /api` shows your version as `deprecated`, or if a `Sunset` header appears.
 - Cache images by URL. Photo URLs include a `v` timestamp, so a changed photo gets a new URL.

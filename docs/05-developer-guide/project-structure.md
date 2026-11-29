@@ -66,7 +66,7 @@ An annotated map of the repository: every top-level directory, and each subdirec
 | `components/ui/` | Blade components such as `<x-ui.button>`, `<x-ui.card>`, `<x-ui.field>`, `<x-ui.badge>` |
 | `components/layouts/` | Layout components: `site`, `portal`, `workspace`, `auth` |
 | `components/emails/` | E-mail building blocks |
-| `components/npontu/` | Empty directory at the time of writing |
+| `components/npontu/` | Removed (it was empty) |
 | `emails/`, `errors/`, `notifications/`, `pagination/`, `partials/` | E-mail templates, error pages, notification views, pagination views, shared partials |
 | `reports/_details.blade.php` | The only file in the root-level `reports/` folder. It is included by `portal/reports/show.blade.php` and `workspace/progress-reports/show.blade.php`, so it is in use |
 | `admin/`, `dashboard/`, `grants/`, `organizations/`, `posts/`, `projects/`, `publications/` | Empty folders in the working tree. No controller renders `admin.*`, `dashboard.*`, `grants.*`, `organizations.*`, `posts.*`, `projects.*` or `publications.*` views (checked with a search of `app/`). Git does not track empty folders, so they exist only on some machines |

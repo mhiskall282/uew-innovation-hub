@@ -63,4 +63,4 @@ Read the code that implements the thing you are about to change. The existing do
 | Which tables exist? | `../07-database/tables-and-columns.md` |
 | Which endpoints exist? | `../06-api-reference/endpoints.md` |
 
-> **Requires confirmation:** `.ai/ai.md` and `AGENTS.md` describe an "AI agent operating system" for the repository, including a `<x-npontu.button>` component naming. The current Blade components live in `resources/views/components/ui/` (`<x-ui.button>` and so on) and `resources/views/components/npontu/` is empty. Treat the `.ai/` files as guidance, and check the code first.
+> **Requires confirmation:** `.ai/ai.md` and `AGENTS.md` describe an "AI agent operating system" for the repository, including a `<x-npontu.button>` component naming. The current Blade components live in `resources/views/components/ui/` (`<x-ui.button>` and so on) and there is no `npontu` component folder. Treat the `.ai/` files as guidance, and check the code first.

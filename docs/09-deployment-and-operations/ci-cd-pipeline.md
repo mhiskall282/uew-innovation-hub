@@ -1,36 +1,41 @@
 # CI/CD Pipeline
 
-> **Audience:** Developers, operators · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Developers, operators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Build and release process](build-and-release-process.md), [Testing guide](../05-developer-guide/testing-guide.md), [Docker guide](docker-guide.md), [Rollback procedures](rollback-procedures.md)
 
-Continuous integration is one GitHub Actions workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), named **CI**. Continuous deployment is Render's `autoDeploy` on `main`, which is configured in [`render.yaml`](../../render.yaml) and is **not** part of the workflow. The two run side by side.
+Continuous integration is one GitHub Actions workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), named **CI**. Continuous deployment is Render's auto-deploy on `main`, configured in [`render.yaml`](../../render.yaml) with `autoDeployTrigger: checksPass`. It is **not** part of the workflow. Render deploys a `main` commit only after that commit's GitHub CI checks pass.
 
 ```mermaid
 flowchart TD
-    Push["Push to main, pull request, or manual run"] --> CI
-    subgraph CI["GitHub Actions: CI"]
+    Push["Push to a work branch, pull request, push to main, schedule, or manual run"] --> CI
+    subgraph CI["GitHub Actions: CI (9 jobs)"]
         lint["lint: Code style (Pint)"]
+        stan["static: Static analysis (PHPStan)"]
+        cov["coverage: Test coverage and gate"]
         assets["assets: Front-end build"]
         security["security: Dependency audit"]
         assets --> tests["tests: sqlite and pgsql"]
         assets --> e2e["e2e: Playwright, 5 targets"]
+        assets --> cov
         lint --> docker["docker: image build, no push"]
+        stan --> docker
         tests --> docker
+        e2e --> docker
+        security --> docker
     end
-    Push -->|"push to main only"| Render["Render autoDeploy: build Dockerfile"]
+    CI -->|"checks pass on main"| Render["Render: build Dockerfile"]
     Render --> Boot["entrypoint.sh: optimize, migrate, seed pages"]
     Boot --> Health["Health check /up"]
     Health --> Live["Live site"]
-    CI -. "gate only if Wait for CI or branch protection is configured" .-> Render
 ```
 
-> **Requires confirmation:** whether Render waits for CI. `render.yaml` has `autoDeploy: true` and nothing about CI. The comment at the top of `ci.yml` says Render deploys "once this workflow is green" and tells the team to enable "Wait for CI" or branch protection on `main`. Check the Render service settings (Auto-Deploy: "After CI checks pass" versus "On commit") and the GitHub branch protection rules. If neither is set, Render deploys every push to `main` whether CI passes or fails.
+A service created by hand ignores the Blueprint value. The owner must also set Auto-Deploy to "After CI Checks Pass" in the Render dashboard: [SETTINGS section 3.4](../SETTINGS.md#34-deploy-only-after-ci-passes). Branch protection on `main` is an owner action ([SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch), TD-014). The branch model is in [Branching strategy](../05-developer-guide/branching-strategy.md).
 
 ## Triggers and global settings
 
 | Setting | Value |
 | --- | --- |
-| Triggers | `push` to `main`; every `pull_request`; `workflow_dispatch` (manual) |
+| Triggers | `push` to `main`, `feature/**`, `fix/**`, `chore/**`, `docs/**`, `release/**` and `hotfix/**`; every `pull_request`; a schedule; `workflow_dispatch` (manual) |
 | Concurrency | group `ci-${{ github.ref }}`, `cancel-in-progress: true`. A new push to the same ref cancels the older run. |
 | Permissions | `contents: read` |
 | Environment | `PHP_VERSION: '8.4'`, `NODE_VERSION: '22'` |
@@ -42,11 +47,13 @@ flowchart TD
 | Job id | Display name | Needs | Purpose |
 | --- | --- | --- | --- |
 | `lint` | Code style | none | Laravel Pint in test mode |
+| `analyse` | Static analysis | none | PHPStan (Larastan level 5). `phpstan-baseline.neon` is empty (`ignoreErrors: []`), so every finding fails the job. |
+| `coverage` | Test coverage | `assets` | PHPUnit with pcov, writes `coverage.xml`, then `php scripts/coverage-gate.php coverage.xml` |
 | `assets` | Front-end build | none | Vite build, uploads `build` artifact |
 | `tests` | Tests (sqlite) and Tests (pgsql) | `assets` | PHPUnit on both databases, plus migration round trip and Blade compile on pgsql |
 | `e2e` | Browser tests (Chromium, Firefox, WebKit, mobile) | `assets` | Playwright |
 | `security` | Dependency audit | none | `composer audit` and `npm audit` |
-| `docker` | Docker image builds | `lint`, `tests` | Builds the production image without pushing |
+| `docker` | Docker image builds | `lint`, `analyse`, `tests`, `e2e`, `security` | Builds the production image without pushing |
 
 ### `lint` (Code style)
 
@@ -54,6 +61,17 @@ flowchart TD
 2. `shivammathur/setup-php@v2` with PHP 8.4, `coverage: none`.
 3. `composer install --no-interaction --prefer-dist --no-progress`.
 4. `vendor/bin/pint --test`. Fails if any file needs formatting. Fix locally with `vendor/bin/pint`.
+
+### `analyse` (Static analysis)
+
+1. Checkout, `setup-php@v2` (PHP 8.4, `coverage: none`), `composer install`.
+2. `vendor/bin/phpstan analyse --no-progress --memory-limit=1G`. The baseline `phpstan-baseline.neon` is empty, so new and old findings both fail.
+
+### `coverage` (Test coverage)
+
+1. Checkout, `setup-php@v2` with `coverage: pcov`, download the `build` artifact, `composer install`, prepare the environment.
+2. **Coverage report**: PHPUnit with `--coverage-clover coverage.xml --coverage-filter app`. The summary goes to the job summary.
+3. **Coverage must not drop**: `php scripts/coverage-gate.php coverage.xml`. It fails if line coverage is below the number in `tests/coverage-minimum.txt`. The minimum is 0 today and is to be raised (TD-028).
 
 ### `assets` (Front-end build)
 
@@ -114,11 +132,11 @@ There is no PostgreSQL in this job; the e2e server uses SQLite.
 3. `setup-node@v4` (Node 22, no cache).
 4. `npm audit --omit=dev --audit-level=high`. Fails on high or critical advisories in production dependencies.
 
-This job has no `needs`, so it runs in parallel with the others. It does not gate `docker`.
+This job has no `needs`, so it runs in parallel with the others. `docker` waits for it.
 
 ### `docker` (Docker image builds)
 
-`needs: [lint, tests]`.
+`needs: [lint, analyse, tests, e2e, security]`.
 
 1. Checkout.
 2. `docker/setup-buildx-action@v3`.
@@ -130,13 +148,11 @@ It only proves that the [`Dockerfile`](../../Dockerfile) builds. It does not sta
 
 | Gap | Detail |
 | --- | --- |
-| No deploy step | Deployment is Render's `autoDeploy`. There is no GitHub deployment, release tag or image registry push. |
+| No deploy step | Deployment is Render's auto-deploy after checks pass. There is no GitHub deployment, release tag or image registry push. |
 | No container smoke test | The image is built but never started in CI. |
-| `e2e`, `security` and `docker` are not required by each other | `docker` waits for `lint` and `tests` only. |
-| No scheduled run | `security` runs only on push, pull request and manual dispatch, so a new advisory is not caught until the next push. Recommended, not implemented: add a `schedule` trigger. |
-| No Dependabot, static analysis or coverage | Listed in the [Technical debt register](../12-maintenance/technical-debt-register.md). |
+| Coverage minimum is 0 | The gate works, but `tests/coverage-minimum.txt` is still 0 (TD-028). |
 | Local-only checks | [`scripts/security-scan.ps1`](../../scripts/security-scan.ps1) is not run by CI. |
-| Direct commits to `main` | The repository history shows commits made straight to `main`, so CI runs after the push, and with `autoDeploy` on commit the deploy starts at the same time. |
+| Branch protection not set | Nothing in GitHub yet forces a pull request or a green check before merge. It is an owner action (TD-014): [SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch). |
 
 ## Re-running and debugging CI
 

@@ -80,7 +80,7 @@ class Testimonial extends Model   // models in this repo are plain `class`, not 
 }
 ```
 
-`is_published` stays out of `$fillable`; only the service sets it (the same rule `Album` follows). Add `database/factories/TestimonialFactory.php` for tests.
+`is_published` stays out of `$fillable`; only the service sets it (the same rule `Album` follows). Add a `TestimonialFactory` in `database/factories/` for tests.
 
 ### 3. Permission and roles
 
@@ -199,7 +199,7 @@ Entries are filtered by `$user->can($item['can'])`, so staff without the permiss
 
 ### 10. Tests
 
-1. **Feature test** `tests/Feature/Workspace/TestimonialTest.php` with `RefreshDatabase`: an authorised role can create and see an item; an unauthorised role gets 403; a validation error is returned for bad input; an audit row exists.
+1. **Feature test** `TestimonialTest` in `tests/Feature/` with `RefreshDatabase`: an authorised role can create and see an item; an unauthorised role gets 403; a validation error is returned for bad input; an audit row exists.
 2. **PrivilegesTest.** `test_every_state_changing_workspace_route_enforces_its_permission` iterates every POST, PUT, PATCH and DELETE route under `workspace` that has a `can:` middleware and checks each role lacking that permission gets 403 or 404. Your new routes are covered automatically, but run it, and raise its minimum (`assertGreaterThanOrEqual(120, ...)`) only if the matrix grows a lot. If you changed `Role::permissions()`, also read the explicit role tests in that file for expectations that no longer hold.
 3. **RouteSmokeTest.** It requests every named GET route as a guest and each role and fails on a 500. A route with no model binding is requested as it is. If your index route needs a parameter, add a binding to the `$bindings` array in `RouteSmokeTest::urls()`. Add data for your model to the demo seeder only if the smoke test needs a record.
 4. **Playwright**, only for a new user journey that matters. See [testing-guide](testing-guide.md).

@@ -39,12 +39,24 @@ class ProjectResource extends Resource
                 'name' => $o->name,
                 'role' => $o->pivot->role,
             ])->values()->all()),
-            'report_url' => $this->report_file_path ? route('site.documents.project-report', $this->resource) : null,
+            'report_url' => $this->reportUrl(),
             'updated_at' => self::timestamp($this->updated_at),
-            'links' => [
-                'self' => route('api.v2.projects.show', $this->resource),
-                'html' => route('site.projects.show', $this->resource),
-            ],
+            'links' => $this->is_public
+                ? ['self' => route('api.v2.projects.show', $this->resource), 'html' => route('site.projects.show', $this->resource)]
+                // Internal projects only reach a partner through /api/v2/me/projects;
+                // the public routes would 404, so link to the partner portal instead.
+                : ['self' => null, 'html' => route('partner.projects.show', $this->resource)],
         ];
+    }
+
+    private function reportUrl(): ?string
+    {
+        if (! $this->report_file_path) {
+            return null;
+        }
+
+        return $this->is_public
+            ? route('site.documents.project-report', $this->resource)
+            : route('partner.projects.report', $this->resource);
     }
 }

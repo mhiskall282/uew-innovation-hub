@@ -154,7 +154,8 @@ foreach ($files as $file) {
             continue;
         }
         $p = rtrim($p, '.,:;');
-        if (! file_exists($root.'/'.$p)) {
+        // Git-ignored paths (public/hot, caches, SQLite journals) exist only at run time.
+        if (! file_exists($root.'/'.$p) && ! isGitIgnored($root, $p)) {
             $problems[] = "$rel: referenced path not found: $p";
         }
     }
@@ -164,4 +165,11 @@ echo count($files)." files checked\n";
 echo count($problems)." problems\n";
 foreach ($problems as $p) {
     echo $p."\n";
+}
+
+function isGitIgnored(string $root, string $path): bool
+{
+    exec('git -C '.escapeshellarg($root).' check-ignore -q --no-index '.escapeshellarg($path), $out, $code);
+
+    return $code === 0;
 }

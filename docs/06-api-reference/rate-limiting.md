@@ -115,4 +115,6 @@ The limit is per IP, so the app must see the real client address. [`bootstrap/ap
 - `TRUSTED_PROXIES=*` trusts any `X-Forwarded-For` value that reaches the app. If the app were reachable without the Render proxy, a client could spoof its IP and avoid the limit.
 - Counters are in the database cache table. Each throttled request writes to it, which costs a database operation per request.
 
-> **Recommended, not implemented:** per-key limits for registered partners (see [authentication.md](authentication.md)) and a Redis cache store for the counters once traffic grows (`.env.example` mentions Redis as optional).
+The authenticated `/api/v2/me*` routes add the `api-token` limiter: 120 requests a minute per token (keyed by a hash of the token), or 20 a minute per IP when no token is sent. The shared 60-per-minute IP limit still applies first, so one IP cannot exceed 60 a minute in total. See [authentication.md](authentication.md).
+
+> **Recommended, not implemented:** a Redis cache store for the counters once traffic grows (`.env.example` mentions Redis as optional).

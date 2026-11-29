@@ -1,6 +1,6 @@
 # Deployment Overview
 
-> **Audience:** Developers, operators · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Developers, operators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Environment configuration](environment-configuration.md), [Production deployment](production-deployment.md), [Docker guide](docker-guide.md), [CI/CD pipeline](ci-cd-pipeline.md), [Existing deployment notes](../deployment.md)
 
 This page lists every way the Hub can be run, which files define each one, and which one is in use today. The Hub is one Laravel 12 application. The same code runs locally, in a Docker container on Render, and (in an alternative, less proven setup) as a Vercel serverless function.
@@ -18,9 +18,9 @@ This page lists every way the Hub can be run, which files define each one, and w
 
 ## What "deploy" means for this project
 
-1. A developer pushes to `main` on https://github.com/mhiskall282/uew-innovation-hub.
+1. A developer pushes a branch and merges its pull request into `main` on https://github.com/mhiskall282/uew-innovation-hub.
 2. GitHub Actions runs the CI workflow (see [CI/CD pipeline](ci-cd-pipeline.md)).
-3. Render builds the `Dockerfile` and starts the container because `autoDeploy: true` is set in `render.yaml`.
+3. Once the checks on that `main` commit pass, Render builds the `Dockerfile` and starts the container (`autoDeployTrigger: checksPass` in `render.yaml`).
 4. On every container start, `docker/entrypoint.sh` caches configuration, runs migrations, creates the first Hub Director if none exists, seeds the default CMS pages, and starts a queue worker.
 5. Render calls `GET /up` (the `healthCheckPath`) and routes traffic once it answers.
 
@@ -28,9 +28,9 @@ There is no separate build artifact, release tag or staging stage. See [Build an
 
 ```mermaid
 flowchart LR
-    Dev["Developer"] -->|git push main| GH["GitHub"]
+    Dev["Developer"] -->|"PR merged into main"| GH["GitHub"]
     GH --> CI["GitHub Actions CI"]
-    GH -->|autoDeploy| R["Render build (Dockerfile)"]
+    GH -->|"deploy after CI passes"| R["Render build (Dockerfile)"]
     R --> C["Container start (entrypoint.sh)"]
     C --> DB[("PostgreSQL")]
     C --> W["Apache + PHP 8.4 on PORT"]

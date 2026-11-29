@@ -1,6 +1,6 @@
 # System Architecture
 
-> **Audience:** Developers, operators, technical reviewers · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Developers, operators, technical reviewers · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Application architecture](application-architecture.md), [Data flow](data-flow.md), [Integration architecture](integration-architecture.md), [Docker guide](../09-deployment-and-operations/docker-guide.md), [Infrastructure overview](../09-deployment-and-operations/infrastructure-overview.md)
 
 The UEW Innovation Hub is one Laravel 12 application that serves four surfaces from a single Docker container: the public website, the member portal, the staff workspace and a read-only open data API (versions `/api/v1` and `/api/v2`). State lives in PostgreSQL (SQLite for local work and one CI job), uploaded files live on a storage disk, and e-mail goes out through a queue. This page shows the runtime pieces and how they connect.
@@ -61,7 +61,7 @@ The route table is in the output of `php artisan route:list` (208 routes). Endpo
 
 | Target | Status in the repository | Notes |
 | --- | --- | --- |
-| Render (Docker + PostgreSQL) | Primary. `render.yaml`, `autoDeploy: true`, health check `/up`. | Live site https://uew-innovation-hub.onrender.com. See [Deployment architecture](#deployment-architecture). |
+| Render (Docker + PostgreSQL) | Primary. `render.yaml`, `autoDeployTrigger: checksPass`, health check `/up`. | Live site https://uew-innovation-hub.onrender.com. See [Deployment architecture](#deployment-architecture). |
 | Any Docker host | Supported by the same `Dockerfile`. | Set `PORT`, `APP_KEY`, `DB_URL` and the other variables. |
 | Vercel | Entry present: `vercel.json`, `api/index.php`. | Redirects storage and Laravel caches to `/tmp/storage`, sets `QUEUE_CONNECTION=sync`, `DOCUMENTS_DISK=s3`. Not referenced by CI. Gallery uploads need `GALLERY_DISK=s3` there, and `vercel.json` does not set it. |
 
@@ -74,7 +74,7 @@ The route table is in the output of `php artisan route:list` (208 routes). Endpo
 flowchart TD
     Dev["Developer pushes to GitHub"] --> GH["GitHub repository (main)"]
     GH --> CI["GitHub Actions CI: Pint, Vite build, tests (sqlite, pgsql), Playwright, dependency audit, Docker image builds"]
-    GH -->|"autoDeploy on main"| RB["Render builds the Dockerfile"]
+    GH -->|"deploy after CI passes"| RB["Render builds the Dockerfile"]
     RB --> S1["Stage 1 node:22-alpine: npm ci, npm run build"]
     RB --> S2["Stage 2 composer:2: composer install --no-dev"]
     S1 --> S3["Stage 3 php:8.4-apache: copy vendor, app, public/build"]
@@ -92,7 +92,7 @@ flowchart TD
 
 Facts behind the diagram:
 
-- `render.yaml` sets `autoDeploy: true` and `healthCheckPath: /up`. Render deploys `main` on every push. The CI file states that "Wait for CI" or branch protection must be enabled in GitHub so a red build does not ship. That setting is not in the repository. > **Requires confirmation:** whether it is enabled.
+- `render.yaml` sets `autoDeployTrigger: checksPass` and `healthCheckPath: /up`. Render deploys a `main` commit only after its GitHub CI checks pass. A service created by hand ignores the Blueprint value, so the owner must also set Auto-Deploy to "After CI Checks Pass" in the Render dashboard ([SETTINGS section 3.4](../SETTINGS.md#34-deploy-only-after-ci-passes)). Branch protection on `main` is an owner action ([SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch), TD-014).
 - Every entrypoint step is idempotent. `php artisan migrate --force` runs on every boot unless `RUN_MIGRATIONS=false`. See [Rollback procedures](../09-deployment-and-operations/rollback-procedures.md) for the consequences.
 - `hub:secure-demo-accounts` and `hub:import-documents` failures print a warning and do not stop the boot (`|| echo`).
 - `.dockerignore` keeps `.git`, `.env*`, `tests`, `docs`, `legacy`, `*.md`, `vercel.json` and `api` out of the image. Apache serves only `public/` in any case.

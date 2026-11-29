@@ -33,7 +33,7 @@ The full guide, with Windows notes and fixes for common problems, is [installati
 
 ## How a change gets in
 
-1. **Branch** from `main`: `feature/short-name`, `fix/short-name` or `docs/short-name`.
+1. **Branch** from `main`: `feature/short-name`, `fix/short-name`, `chore/short-name` or `docs/short-name`. Do not commit to `main` directly. The full model is in the [branching strategy](docs/05-developer-guide/branching-strategy.md).
 2. **Write the change and its tests together.** A bug fix starts with a test that fails without the fix.
 3. **Run the checks locally.** These are the same ones CI runs:
 
@@ -47,7 +47,7 @@ The full guide, with Windows notes and fixes for common problems, is [installati
    ```
 
 4. **Open a pull request** and fill in the template. CI must be green, and one review is required ([CODEOWNERS](.github/CODEOWNERS)).
-5. **Merge** with squash. `main` deploys automatically to the test site on Render.
+5. **Merge** with squash. Render deploys `main` to the test site after its CI checks pass (`autoDeployTrigger: checksPass` in `render.yaml`). Hosting and GitHub settings that a commit cannot change are in the [Owner setup guide: Cloudflare R2, Render and GitHub](docs/SETTINGS.md).
 
 Commit messages use the [Conventional Commits](https://www.conventionalcommits.org/) style: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `test: ...`, `chore: ...`.
 

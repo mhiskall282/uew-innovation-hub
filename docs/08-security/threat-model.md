@@ -1,6 +1,6 @@
 # Threat Model
 
-> **Audience:** developers, security reviewers, project owners · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** developers, security reviewers, project owners · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Security overview](security-overview.md), [Authentication security](authentication-security.md), [Authorization security](authorization-security.md), [System architecture](../04-architecture/system-architecture.md), [Technical debt register](../12-maintenance/technical-debt-register.md)
 
 This page applies STRIDE (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege) to each surface of the system. Each row names a threat, the mitigation that exists in code (with a file), and the residual risk. It is a desk analysis from reading the source; no penetration test or DAST scan was run (`docs/audit/TEST_RESULTS.md`).
@@ -125,7 +125,7 @@ An old API version stays reachable until its routes are removed. Retirement is s
 | --- | --- | --- | --- |
 | S | Spoofed client IP | `TRUSTED_PROXIES` | `*` is only safe behind Render's proxy |
 | T | Malicious dependency | `composer audit`, `npm audit --omit=dev --audit-level=high` in CI; lockfiles; `npm ci` | No Dependabot, no SAST, no image scan, no scheduled run |
-| T | Push to `main` deploys at once | CI runs, but `autoDeploy: true` deploys without waiting unless "Wait for CI" is enabled in Render (comment in `ci.yml`) | **Requires confirmation:** branch protection and the Render setting |
+| T | A bad commit on `main` deploys | `render.yaml` sets `autoDeployTrigger: checksPass`, so Render deploys only after CI passes. Changes reach `main` through pull requests. | Owner actions still open: branch protection on `main` (TD-014, [SETTINGS 4.1](../SETTINGS.md#41-protect-the-main-branch)) and Auto-Deploy "After CI Checks Pass" in the Render dashboard ([SETTINGS 3.4](../SETTINGS.md#34-deploy-only-after-ci-passes)) |
 | R | Unclear who changed infrastructure | Render and GitHub activity logs | Outside the app |
 | I | Secrets in the repository | `.env` ignored; `scripts/security-scan.ps1`; no secrets found in tracked files | Tester password in `87df882`; `legacy/` credentials; no CI secret scan |
 | I | Debug pages | `APP_DEBUG=false`, `display_errors=Off` | Misconfiguration if env is wrong |

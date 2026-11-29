@@ -71,7 +71,7 @@ The `status` field in the body always equals the HTTP status.
 
 ## What does not produce an error
 
-- An invalid `cursor` on `v2` is not rejected. It returns the first page.
+- An invalid `cursor` on `v2` returns `422` with code `validation_failed`.
 - An unknown `include` on `v2` endpoints other than `/projects` is ignored.
 - A non-numeric `page` on `v1` falls back to page 1.
 - `v1` partners clamp `per_page` instead of returning `422`.

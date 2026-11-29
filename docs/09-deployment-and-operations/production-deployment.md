@@ -1,7 +1,7 @@
 # Production Deployment
 
-> **Audience:** Operators, Hub Director · **Last verified:** 2026-11-30 against commit `d1296b1`
-> **Related:** [Environment configuration](environment-configuration.md), [Staging deployment](staging-deployment.md), [Rollback procedures](rollback-procedures.md), [Backup and recovery](backup-and-recovery.md), [Secrets management](../08-security/secrets-management.md)
+> **Audience:** Operators, Hub Director · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
+> **Related:** [Environment configuration](environment-configuration.md), [Owner setup guide: Cloudflare R2, Render and GitHub](../SETTINGS.md), [Staging deployment](staging-deployment.md), [Rollback procedures](rollback-procedures.md), [Backup and recovery](backup-and-recovery.md), [Secrets management](../08-security/secrets-management.md)
 
 This page is the launch checklist for a real production site, plus the limits of the Render free plan that the current test/demo site runs on. The current site at https://uew-innovation-hub.onrender.com is **not** production-ready: `render.yaml` sets `SEED_DEMO_DATA=true`, `MAIL_MAILER=log`, `DOCUMENTS_DISK=private` and uses free plans for the web service and the database.
 
@@ -26,7 +26,7 @@ Work through this list in order. Each item names the variable or setting and whe
 
 - [ ] Paid Render web service (or any Docker host) and a **paid PostgreSQL** database. Change `plan: free` in `render.yaml` for both services, or set the plan in the dashboard.
 - [ ] A **new, empty database**. Never turn demo seeding on against a database that holds real data.
-- [ ] An S3-compatible bucket (AWS S3, Cloudflare R2 or Backblaze B2) with an access key limited to that bucket.
+- [ ] An S3-compatible bucket (AWS S3, Cloudflare R2 or Backblaze B2) with an access key limited to that bucket. For Cloudflare R2 and the Render settings, follow the [Owner setup guide](../SETTINGS.md).
 - [ ] An SMTP account for the sending domain (or a provider such as Resend or Postmark, see `config/services.php`).
 - [ ] The real domain pointed at the service, with HTTPS (Render issues certificates for custom domains).
 
@@ -68,7 +68,7 @@ Work through this list in order. Each item names the variable or setting and whe
 ### 4. Before announcing
 
 - [ ] Enable database backups ([Backup and recovery](backup-and-recovery.md)). Nothing in the repository automates backups.
-- [ ] Turn on "wait for CI" or branch protection for `main` (see [CI/CD pipeline](ci-cd-pipeline.md)).
+- [ ] Set Render Auto-Deploy to "After CI Checks Pass" and protect `main` in GitHub ([SETTINGS.md](../SETTINGS.md) sections 3.4 and 4.1).
 - [ ] Decide on uptime monitoring. None exists ([Logging and monitoring](logging-and-monitoring.md)).
 - [ ] Review the open items in the [Technical debt register](../12-maintenance/technical-debt-register.md): no scheduler or pruning, no forced password change, a tester password committed in git history (commit `87df882`), no restore UI for soft deletes.
 - [ ] Make sure no demo account exists: sign in as staff and check **Users**. If the database was ever seeded with demo data, create a fresh one instead of deleting accounts by hand.

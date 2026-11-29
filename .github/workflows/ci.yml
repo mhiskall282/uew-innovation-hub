@@ -2,9 +2,9 @@
 #
 # Every push and pull request runs code style, the asset build, a Blade
 # compile check and the full test suite on SQLite and on PostgreSQL (the
-# production database). Render deploys main automatically (autoDeploy in
-# render.yaml) once this workflow is green; enable "Wait for CI" / branch
-# protection on main in GitHub so a failing build never ships.
+# production database). Render deploys a main commit only after this workflow
+# passes (autoDeployTrigger: checksPass in render.yaml, plus Auto-Deploy set to
+# "After CI Checks Pass" in the Render dashboard; see docs/SETTINGS.md).
 name: CI
 
 on:

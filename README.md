@@ -8,10 +8,11 @@ It has three parts:
 | --- | --- | --- |
 | Public website | `/` | Anyone: programmes, projects, publications, news, partners and the community leaderboard |
 | Member portal | `/portal` | Members: apply, message the Hub, track decisions, submit progress and budget reports, earn badges |
+| Partner portal | `/partner` | Partner organisations: their linked projects (including internal ones), progress, reports and account |
 | Staff workspace | `/workspace` | Hub staff, by role: programmes, reviews, incubation board, members, broadcasts, content, reports, administration |
-| Open data API | `/api/v2` (current), `/api/v1` (frozen) | Partners and app developers: read-only JSON for public data, cursor paging and incremental sync in v2 |
+| Open data API | `/api/v2` (current), `/api/v1` (frozen) | Partners and app developers: read-only JSON for public data, cursor paging, incremental sync and a deletions feed in v2. `/api/v2/me` returns the caller's own data with a personal access token. |
 
-Everyone signs in at `/sign-in` (`/login` redirects there). Staff land in the workspace, members in their portal.
+Everyone signs in at `/sign-in` (`/login` redirects there). Staff land in the workspace, members in their portal, partners in the partner portal.
 
 Built with Laravel 12, PHP 8.4, Blade, Tailwind CSS v4 and Alpine.js. Runs on SQLite locally and PostgreSQL or MySQL in production.
 
@@ -25,10 +26,20 @@ Built with Laravel 12, PHP 8.4, Blade, Tailwind CSS v4 and Alpine.js. Runs on SQ
 - Programmes (grants, fellowships, incubation, competitions, training, events) with open / upcoming / closed tabs
 - Member accounts: sign-up, 6-digit e-mail verification, onboarding with interests, password reset by code
 - Member portal: apply with custom forms (answers pre-filled from the profile), save drafts, upload PDFs, track status, withdraw
-- In-app notifications (bell) for every application step, message and report decision
+- Live notification bell for every application step, message and report decision. It polls for new notifications every 30 seconds and pauses while the tab is hidden.
 - Messages between applicants and staff on each application
 - Progress and budget reports for accepted teams, with spending lines and server-calculated totals
 - Badges (winner, finalist, participant, alumni, mentor, custom), XP levels and an opt-in public community leaderboard
+- Members can download a copy of their data and erase their own account
+
+**Partner portal**
+- Partner accounts created by staff for an organisation
+- The organisation's linked projects, including internal ones, with progress and report downloads
+- Account page for the organisation details, profile and password
+
+**Open data API**
+- Public `v1` and `v2` endpoints, with cursor paging, `updated_since` sync and a `/api/v2/deletions` feed in `v2`
+- Authenticated `/api/v2/me` endpoints with personal access tokens (`uewh_...`, stored as SHA-256 hashes, per-role abilities, 30 to 365 day expiry), created in the API tokens panel of every account page
 
 **Staff workspace**
 - Dashboard with portfolio, reach, funding and grant pipeline figures, adjusted to the user's role
@@ -42,7 +53,12 @@ Built with Laravel 12, PHP 8.4, Blade, Tailwind CSS v4 and Alpine.js. Runs on SQ
 - News and posts: drafts, publish now or schedule; interns draft, officers publish
 - Publications and partner organisations management
 - Staff accounts with five roles, deactivation, password resets and a last-Hub-Director safeguard
+- Permission groups that give chosen staff extra permissions on top of their role
+- Website content editor for the text of every public page
+- Deleted items: restore soft-deleted projects, programmes, posts, publications and grant applications
 - Audit log of every sign-in and change, with field-level diffs
+- System health page: dependency checks, configuration risks, recorded server errors and failed jobs
+- Daily data pruning (`php artisan hub:prune`, 02:30) of read notifications and, when the Hub sets a period, old audit entries and deleted records
 - Branded error pages, responsive layout, collapsible sidebar
 
 **Roles**
@@ -55,7 +71,7 @@ Built with Laravel 12, PHP 8.4, Blade, Tailwind CSS v4 and Alpine.js. Runs on SQ
 | Communications Intern (`intern`) | Draft news and blog posts, view the portfolio |
 | Read-only Staff (`viewer`) | View the portfolio |
 
-The matrix lives in [`app/Enums/Role.php`](app/Enums/Role.php) and is enforced on every route and action. See [docs/security.md](docs/security.md).
+Members (`member`) and partners (`partner`) are the two account types outside the workspace. The matrix lives in [`app/Enums/Role.php`](app/Enums/Role.php) and is enforced on every route and action. Permission groups add permissions on top of a role. See [docs/security.md](docs/security.md).
 
 ## Run it locally
 
@@ -101,20 +117,26 @@ Demo data is for local use only. The seeder refuses to run in production unless 
 php artisan test
 ```
 
-197 feature and unit tests, plus Playwright browser tests (`npm run test:e2e`: journeys on Chromium, Firefox, WebKit and mobile, axe accessibility checks, and layouts from 320 to 1920px), cover the public site, member sign-up with e-mail codes, onboarding, password reset, sign-in and lockout, the role-by-page access matrix, applications, notifications, messages, progress reports, badges and XP, the community page, profile pre-fill, content and user management, document access, the API and security headers. `RouteSmokeTest` requests every page as a guest and as every role and fails on any server error.
+PHPUnit feature and unit tests, plus Playwright browser tests (`npm run test:e2e`: journeys on Chromium, Firefox, WebKit and mobile, axe accessibility checks, and layouts from 320 to 1920px), cover the public site, member sign-up with e-mail codes, onboarding, password reset, sign-in and lockout, the role-by-page access matrix, applications, notifications, messages, progress reports, badges and XP, the community page, profile pre-fill, content and user management, document access, the API and security headers. `RouteSmokeTest` requests every page as a guest and as every role and fails on any server error.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs Pint, the asset build, a Blade compile check, the tests on SQLite and PostgreSQL, `composer audit`, `npm audit` and a Docker build on every push. Render deploys `main` automatically.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs Pint, PHPStan, the asset build, a Blade compile check, the tests on SQLite and PostgreSQL, a coverage gate that fails if line coverage drops below `tests/coverage-minimum.txt`, the browser tests, `composer audit`, `npm audit` and a Docker build on every push to `main` and to work branches, and on every pull request.
+
+Changes reach `main` through a pull request from a short-lived branch (see the [branching strategy](docs/05-developer-guide/branching-strategy.md)). Render deploys `main` only after its CI checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
 
 ## Deploy
 
 - **Render** (Docker, free tier): [`render.yaml`](render.yaml) blueprint, [`Dockerfile`](Dockerfile)
 - **Vercel** (serverless PHP): [`vercel.json`](vercel.json), [`api/index.php`](api/index.php)
 
-Step-by-step instructions, costs and limits are in [docs/deployment.md](docs/deployment.md).
+Step-by-step instructions, costs and limits are in [docs/deployment.md](docs/deployment.md). Settings that live in the hosting dashboards (Cloudflare R2 storage, Render environment, GitHub branch protection) are in the [Owner setup guide: Cloudflare R2, Render and GitHub](docs/SETTINGS.md).
 
 ## Documentation
 
 The full documentation lives in the **[documentation portal](docs/README.md)**: user and administrator guides, architecture with diagrams, developer guide, API v1/v2 reference, database, security, deployment and operations, testing, troubleshooting, maintenance and product documentation, each with reading paths by role.
+
+- [Owner setup guide: Cloudflare R2, Render and GitHub](docs/SETTINGS.md): dashboard settings no commit can change
+- [Open work](docs/OPEN-WORK.md): what is left, grouped by who can do it
+- [Branching strategy](docs/05-developer-guide/branching-strategy.md): how changes reach `main`
 
 Earlier summaries, kept for reference:
 
@@ -131,7 +153,7 @@ Earlier summaries, kept for reference:
 
 ```
 app/
-  Console/Commands/   hub:create-admin, hub:import-documents
+  Console/Commands/   hub:create-admin, hub:import-documents, hub:prune, hub:doctor, hub:secure-demo-accounts
   Enums/              Role, Permission, ProjectStatus, GrantStatus, PostType
   Http/Controllers/   Site/ (public), Workspace/ (staff), Api/V1/ and Api/V2/ (open data), Auth/
   Http/Requests/      Validation for every form

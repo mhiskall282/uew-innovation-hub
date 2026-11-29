@@ -180,6 +180,7 @@ final class UserService
     {
         $this->guardLastAdministrator($user, 'user', 'The only active Hub Director cannot be deleted.');
         $this->revokeOtherSessions($user);
+        $user->notifications()->delete();
         $user->delete();
         $this->audit->record('user.deleted', "Deleted staff account for {$user->name}", $user);
     }

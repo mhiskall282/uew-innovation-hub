@@ -1,6 +1,6 @@
 # Maintenance Overview
 
-> **Audience:** Maintainers, Hub Director, developers · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Maintainers, Hub Director, developers · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [maintenance-strategy.md](maintenance-strategy.md), [technical-debt-register.md](technical-debt-register.md), [project-handover.md](project-handover.md), [long-term-maintenance-roadmap.md](long-term-maintenance-roadmap.md)
 
 This section explains how to keep the UEW Innovation Hub running and healthy after launch. The system is one Laravel 12 application (public website, member portal, staff workspace, open data API) deployed as a Docker image on Render with PostgreSQL.
@@ -19,10 +19,10 @@ This section explains how to keep the UEW Innovation Hub running and healthy aft
 
 ## Current state in short
 
-- Deploys happen on every push to `main` (Render `autoDeploy: true`). No tags exist.
-- CI covers style, build, tests on SQLite and PostgreSQL, browser tests, dependency audit and Docker builds.
+- Changes reach `main` through pull requests. Render deploys a `main` commit after its CI checks pass (`autoDeployTrigger: checksPass`). No tags exist.
+- CI has 9 jobs: code style, static analysis, test coverage, front-end build, tests on SQLite and PostgreSQL, browser tests, dependency audit and Docker builds.
 - 194 tests pass (commit `d1296b1`).
-- No scheduled tasks exist. Routine clean-up is manual (TD-005).
+- The scheduler runs `php artisan hub:prune` daily at 02:30 for data retention.
 - The Render free plan has an ephemeral disk and a database that expires. This is the largest operational risk (TD-016).
 - Health check: `/up`.
 

@@ -76,8 +76,9 @@ return Application::configure(basePath: dirname(__DIR__))
             [$status, $message, $errors] = match (true) {
                 $e instanceof ValidationException => [422, 'The given data was invalid.', $e->errors()],
                 $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => [404, 'Resource not found.', null],
-                $e instanceof AuthenticationException => [401, 'Unauthenticated.', null],
-                $e instanceof AuthorizationException => [403, 'This action is unauthorized.', null],
+                // Keep the token middleware's explanation (how to get a token, which ability is missing).
+                $e instanceof AuthenticationException => [401, $e->getMessage() ?: 'Unauthenticated.', null],
+                $e instanceof AuthorizationException => [403, $e->getMessage() ?: 'This action is unauthorized.', null],
                 $e instanceof ThrottleRequestsException => [429, 'Too many requests. Please slow down.', null],
                 $e instanceof HttpExceptionInterface => [$e->getStatusCode(), $e->getMessage() ?: 'Request failed.', null],
                 default => [500, config('app.debug') ? $e->getMessage() : 'Server error.', null],

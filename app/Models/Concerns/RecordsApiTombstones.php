@@ -33,8 +33,14 @@ trait RecordsApiTombstones
     {
         static::updated(function (Model $model) {
             /** @var static $model */
-            if ($model->wasApiVisibleBefore() && ! $model->isApiVisible()) {
+            if (! $model->wasApiVisibleBefore()) {
+                return;
+            }
+            if (! $model->isApiVisible()) {
                 $model->recordApiTombstone('unpublished');
+            } elseif ($model->wasChanged($model->apiIdColumn())) {
+                // A new slug is a new API id: clients must drop the record under the old one.
+                $model->recordApiTombstone('renamed');
             }
         });
 
