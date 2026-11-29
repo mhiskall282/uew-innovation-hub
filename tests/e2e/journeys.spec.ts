@@ -31,7 +31,7 @@ test.describe('visitor', () => {
     test('unknown pages show the branded 404', async ({ page }) => {
         const response = await page.goto('/no-such-page-here');
         expect(response?.status()).toBe(404);
-        await expect(page.getByText(/not found|can.t find/i).first()).toBeVisible();
+        await expect(page.getByRole('heading', { name: /could not find that page/i }).first()).toBeVisible();
     });
 
     test('private areas send visitors to sign in', async ({ page }) => {
