@@ -499,12 +499,6 @@ parameters:
 			path: app/Models/ProgramApplication.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isAcceptingApplications\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/ProgramApplication.php
-
-		-
 			message: '#^Method App\\Models\\ProgramApplication\:\:applicantDetails\(\) should return array but returns string\.$#'
 			identifier: return.type
 			count: 1
@@ -595,20 +589,8 @@ parameters:
 			path: app/Services/ApplicationService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/ApplicationService.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:firstName\(\)\.$#'
 			identifier: method.notFound
-			count: 1
-			path: app/Services/ApplicationService.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: app/Services/ApplicationService.php
 
@@ -625,12 +607,6 @@ parameters:
 			path: app/Services/ApplicationService.php
 
 		-
-			message: '#^Parameter \#3 \$program of method App\\Services\\EngagementService\:\:award\(\) expects App\\Models\\Program\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/ApplicationService.php
-
-		-
 			message: '#^Property App\\Models\\ProgramApplication\:\:\$answers \(string\|null\) does not accept array\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -638,12 +614,6 @@ parameters:
 
 		-
 			message: '#^Property App\\Models\\ProgramApplication\:\:\$applicant_snapshot \(string\|null\) does not accept array\<string, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Services/ApplicationService.php
-
-		-
-			message: '#^Property App\\Models\\ProgramApplication\:\:\$submitted_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/ApplicationService.php
@@ -670,12 +640,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/ConversationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 2
 			path: app/Services/ConversationService.php
 
 		-
@@ -819,7 +783,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/MemberDataService.php
 
 		-
@@ -829,25 +793,19 @@ parameters:
 			path: app/Services/MemberDataService.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:fields\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/MemberDataService.php
-
-		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 2
 			path: app/Services/MemberDataService.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Services/MemberDataService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{reference\: string, programme\: mixed, status\: string, submitted_at\: mixed, decided_at\: mixed, decision_message\: string\|null, answers\: string\|null, messages\: array\<int, array\{from\: string, body\: string, sent_at\: string\|null\}\>, progress_reports\: array\<int, array\{reference\: null, title\: null, status\: null, period_start\: null, period_end\: null, summary\: null, created_at\: null\}\>\}, Closure\(App\\Models\\ProgramApplication\)\: array\{reference\: string, programme\: mixed, status\: string, submitted_at\: mixed, decided_at\: mixed, decision_message\: string\|null, answers\: string\|null, messages\: array\<int, array\{from\: string, body\: string, sent_at\: string\|null\}\>, progress_reports\: array\<int, array\{reference\: null, title\: null, status\: null, period_start\: null, period_end\: null, summary\: null, created_at\: null\}\>\} given\.$#'
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{reference\: string, programme\: string\|null, status\: string, submitted_at\: string\|null, decided_at\: string\|null, decision_message\: string\|null, answers\: string\|null, messages\: array\<int, array\{from\: string, body\: string, sent_at\: string\|null\}\>, progress_reports\: array\<int, array\{reference\: null, title\: null, status\: null, period_start\: null, period_end\: null, summary\: null, created_at\: null\}\>\}, Closure\(App\\Models\\ProgramApplication\)\: array\{reference\: string, programme\: string\|null, status\: string, submitted_at\: string\|null, decided_at\: string\|null, decision_message\: string\|null, answers\: string\|null, messages\: array\<int, array\{from\: string, body\: string, sent_at\: string\|null\}\>, progress_reports\: array\<int, array\{reference\: null, title\: null, status\: null, period_start\: null, period_end\: null, summary\: null, created_at\: null\}\>\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Services/MemberDataService.php
@@ -922,12 +880,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$program_id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/ProgressReportService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 2
 			path: app/Services/ProgressReportService.php
 
 		-

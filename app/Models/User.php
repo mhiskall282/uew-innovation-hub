@@ -197,6 +197,12 @@ class User extends Authenticatable
         return $this->role === Role::Partner;
     }
 
+    /** @return HasMany<ApiToken, $this> personal access tokens for the authenticated API */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class);
+    }
+
     /**
      * The partner organisation a Partner account belongs to.
      *

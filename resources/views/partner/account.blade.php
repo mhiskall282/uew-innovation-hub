@@ -65,4 +65,5 @@
             </x-ui.card>
         </div>
     </div>
+    <div class="mt-6"><x-account.api-tokens :user="$user" /></div>
 </x-layouts.partner>

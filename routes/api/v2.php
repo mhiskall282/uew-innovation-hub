@@ -36,3 +36,14 @@ Route::get('/albums', [V2\AlbumController::class, 'index'])->name('albums.index'
 Route::get('/albums/{album}', [V2\AlbumController::class, 'show'])->name('albums.show');
 Route::get('/community', V2\CommunityController::class)->name('community');
 Route::get('/deletions', V2\DeletionController::class)->name('deletions');
+
+/*
+| Authenticated: the token owner's own data. Send "Authorization: Bearer uewh_..."
+| (tokens are created in account settings). Each route needs one ability.
+*/
+Route::prefix('me')->name('me.')->middleware('throttle:api-token')->group(function () {
+    Route::get('/', [V2\MeController::class, 'profile'])->middleware('api.token:profile:read')->name('profile');
+    Route::get('/notifications', [V2\MeController::class, 'notifications'])->middleware('api.token:notifications:read')->name('notifications');
+    Route::get('/applications', [V2\MeController::class, 'applications'])->middleware('api.token:applications:read')->name('applications');
+    Route::get('/projects', [V2\MeController::class, 'projects'])->middleware('api.token:projects:read')->name('projects');
+});

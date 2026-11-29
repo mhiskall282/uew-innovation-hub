@@ -12,12 +12,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A member's application to a programme. One per member per programme.
  * Every field except answers is written by ApplicationService.
  *
  * @property ApplicationStatus $status
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $decided_at
+ * @property-read Program|null $program
  */
 class ProgramApplication extends Model
 {

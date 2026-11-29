@@ -62,4 +62,5 @@
                 </form>
             </x-ui.card>        </div>
     </div>
+    <div class="mt-6"><x-account.api-tokens :user="auth()->user()" /></div>
 </x-layouts.portal>

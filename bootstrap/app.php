@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApiVersion;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureOnboarded;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified.email' => EnsureEmailIsVerified::class,
             'onboarded' => EnsureOnboarded::class,
             'partner' => EnsurePartner::class,
+            'api.token' => AuthenticateApiToken::class,
             'not.partner' => RedirectPartnersToPartnerPortal::class,
             'api.version' => ApiVersion::class,
         ]);
