@@ -358,18 +358,33 @@ class TechnicalDebtFixesTest extends TestCase
         $this->createApplicationWithDatabase(base_path('database/database.sqlite'));
     }
 
-    /** Re-runs the TestCase guard with a different database path. */
+    /** Re-runs the TestCase guard as if the shell pointed at a real SQLite file (works under any CI driver). */
     private function createApplicationWithDatabase(string $path): void
     {
-        $previous = getenv('DB_DATABASE');
-        putenv("DB_DATABASE={$path}");
-        $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $path;
+        $override = ['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $path, 'DB_URL' => ''];
+        $previous = [];
+        foreach ($override as $key => $value) {
+            $previous[$key] = [getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null];
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $_SERVER[$key] = $value;
+        }
 
         try {
             $this->createApplication();
         } finally {
-            $previous === false ? putenv('DB_DATABASE') : putenv("DB_DATABASE={$previous}");
-            $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $previous === false ? ':memory:' : $previous;
+            foreach ($previous as $key => [$env, $envArray, $server]) {
+                $env === false ? putenv($key) : putenv("{$key}={$env}");
+                if ($envArray === null) {
+                    unset($_ENV[$key]);
+                } else {
+                    $_ENV[$key] = $envArray;
+                }
+                if ($server === null) {
+                    unset($_SERVER[$key]);
+                } else {
+                    $_SERVER[$key] = $server;
+                }
+            }
         }
     }
 }
