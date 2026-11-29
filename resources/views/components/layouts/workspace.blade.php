@@ -38,6 +38,7 @@
         'Administration' => [
             ['label' => 'Staff accounts', 'icon' => 'users', 'route' => 'workspace.users.index', 'match' => 'workspace.users.*', 'can' => 'users.manage'],
             ['label' => 'Roles & permissions', 'icon' => 'shield', 'route' => 'workspace.roles.index', 'match' => 'workspace.roles.*', 'can' => 'users.manage'],
+            ['label' => 'Permission groups', 'icon' => 'users', 'route' => 'workspace.groups.index', 'match' => 'workspace.groups.*', 'can' => 'users.manage'],
             ['label' => 'Site settings', 'icon' => 'cog', 'route' => 'workspace.settings.edit', 'match' => 'workspace.settings.*', 'can' => 'settings.manage'],
             ['label' => 'E-mail templates', 'icon' => 'mail', 'route' => 'workspace.templates.index', 'match' => 'workspace.templates.*', 'can' => 'settings.manage'],
             ['label' => 'System health', 'icon' => 'power', 'route' => 'workspace.health.index', 'match' => 'workspace.health.*', 'can' => 'settings.manage'],

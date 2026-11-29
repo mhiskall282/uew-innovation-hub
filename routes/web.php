@@ -246,6 +246,7 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
     Route::patch('/users/{user}/toggle', [Workspace\UserController::class, 'toggle'])->name('users.toggle');
     Route::post('/users/{user}/password-reset', [Workspace\AccountEmailController::class, 'passwordReset'])->middleware('throttle:10,1')->name('users.password-reset');
     Route::get('/roles', Workspace\RoleController::class)->middleware('can:users.manage')->name('roles.index');
+    Route::resource('groups', Workspace\PermissionGroupController::class)->except('show')->middleware('can:users.manage');
     Route::resource('users', Workspace\UserController::class)->except('show');
 
     Route::middleware('can:settings.manage')->group(function () {

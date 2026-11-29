@@ -12,6 +12,7 @@ use App\Services\EngagementService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -126,10 +127,59 @@ class User extends Authenticatable
         return $query->members()->active()->where('public_profile', true)->where('xp', '>', 0);
     }
 
+    /**
+     * Permission groups the Hub Director assigned on top of the role (staff only).
+     *
+     * @return BelongsToMany<PermissionGroup, $this>
+     */
+    public function permissionGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(PermissionGroup::class)->withPivot('created_at');
+    }
+
+    /**
+     * Role permissions plus every permission group's permissions. Inactive
+     * accounts have none. Members never receive group permissions, so a group
+     * cannot open the staff workspace to the public.
+     *
+     * @return list<Permission>
+     */
+    public function effectivePermissions(): array
+    {
+        if (! $this->is_active) {
+            return [];
+        }
+
+        // Memoised per role, so a role change in the same request is seen immediately.
+        if ($this->effectivePermissions !== null && $this->effectivePermissionsRole === $this->role) {
+            return $this->effectivePermissions;
+        }
+
+        $fromGroups = $this->isStaff() && $this->exists
+            ? $this->permissionGroups->flatMap(fn (PermissionGroup $group) => $group->permissionList())->all()
+            : [];
+
+        $this->effectivePermissionsRole = $this->role;
+
+        return $this->effectivePermissions = array_values(array_unique([...$this->role->permissions(), ...$fromGroups], SORT_REGULAR));
+    }
+
     public function hasPermission(Permission $permission): bool
     {
-        return $this->is_active && $this->role->allows($permission);
+        return in_array($permission, $this->effectivePermissions(), true);
     }
+
+    /** Call after changing role or group membership on a loaded user. */
+    public function forgetPermissions(): void
+    {
+        $this->effectivePermissions = null;
+        $this->unsetRelation('permissionGroups');
+    }
+
+    /** @var list<Permission>|null memoised for the request */
+    private ?array $effectivePermissions = null;
+
+    private ?Role $effectivePermissionsRole = null;
 
     public function isSuperAdmin(): bool
     {
@@ -214,6 +264,11 @@ class User extends Authenticatable
     {
         $roles = collect(Role::cases())->filter(fn (Role $r) => $r->allows($permission))->map->value->all();
 
-        return $query->active()->whereIn('role', $roles);
+        // Through the role, or (staff only) through a permission group that grants it.
+        return $query->active()->where(fn (Builder $q) => $q
+            ->whereIn('role', $roles)
+            ->orWhere(fn (Builder $viaGroup) => $viaGroup
+                ->whereIn('role', array_map(fn (Role $r) => $r->value, Role::staff()))
+                ->whereHas('permissionGroups', fn (Builder $g) => $g->whereJsonContains('permissions', $permission->value))));
     }
 }

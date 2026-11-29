@@ -1,6 +1,7 @@
 <x-layouts.workspace title="Roles & permissions">
-    <x-ui.page-header title="Roles & permissions" description="What each role can do. Give people the least access they need; you can change someone's role under Staff accounts.">
+    <x-ui.page-header title="Roles & permissions" description="What each role can do. Give people the least access they need; you can change someone's role under Staff accounts. To give one person an extra permission without changing their role, use a permission group.">
         <x-slot:actions>
+            <x-ui.button :href="route('workspace.groups.index')" variant="secondary" icon="shield">Permission groups</x-ui.button>
             <x-ui.button :href="route('workspace.users.index')" variant="secondary" icon="users">Staff accounts</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
