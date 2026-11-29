@@ -5,6 +5,8 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 
 import Alpine from 'alpinejs';
+import liveNotifications from './live-notifications';
 
 window.Alpine = Alpine;
+Alpine.data('liveNotifications', liveNotifications);
 Alpine.start();

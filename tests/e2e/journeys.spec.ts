@@ -57,6 +57,30 @@ test.describe('visitor', () => {
     });
 });
 
+test.describe('live notifications', () => {
+    test('the bell updates without a page reload', async ({ page }) => {
+        const problems = watchConsole(page);
+        await signIn(page, 'member@uew.edu.gh');
+        await page.route('**/notifications/feed', (route) => route.fulfill({
+            json: {
+                unread: 3,
+                items: [{ id: 'e2e-1', title: 'Your application was shortlisted', body: 'Well done.', unread: true, time: 'just now', url: '/notifications' }],
+                next_poll_seconds: 30,
+            },
+        }));
+
+        // Becoming visible triggers an immediate refresh (the same path a timer takes).
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+        const bell = page.getByRole('button', { name: /notifications/i }).first();
+        await expect(bell).toContainText('3');
+        await bell.click();
+        // The header has a desktop and a mobile bell; only one is visible at a time.
+        await expect(page.getByText('Your application was shortlisted').locator('visible=true').first()).toBeVisible();
+        expect(problems).toEqual([]);
+    });
+});
+
 test.describe('member', () => {
     test('signs in, saves an application draft, reads notifications and signs out', async ({ page }) => {
         const problems = watchConsole(page);
