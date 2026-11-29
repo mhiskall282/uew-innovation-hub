@@ -21,10 +21,9 @@ final class GrantApplicationService
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function review(GrantApplication $application, GrantStatus $status, ?string $notes, User $reviewer, bool $notifyApplicant = true): GrantApplication
+    /** Records a decision. Whether to e-mail the applicant is the caller's choice: see notifyApplicant(). */
+    public function review(GrantApplication $application, GrantStatus $status, ?string $notes, User $reviewer): GrantApplication
     {
-        $previous = $application->status;
-
         DB::transaction(function () use ($application, $status, $notes, $reviewer) {
             $application->status = $status;
             $application->reviewer_notes = $notes;
@@ -43,10 +42,12 @@ final class GrantApplicationService
             );
         });
 
-        if ($notifyApplicant && $previous !== $status) {
-            BestEffort::run('Grant decision e-mail', fn () => Mail::to($application->email)->queue(new GrantStatusUpdatedMail($application)), ['grant' => $application->id]);
-        }
-
         return $application;
+    }
+
+    /** E-mails the applicant their current status. */
+    public function notifyApplicant(GrantApplication $application): void
+    {
+        BestEffort::run('Grant decision e-mail', fn () => Mail::to($application->email)->queue(new GrantStatusUpdatedMail($application)), ['grant' => $application->id]);
     }
 }

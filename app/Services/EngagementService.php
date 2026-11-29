@@ -113,7 +113,7 @@ final class EngagementService
                 User::whereKey($user->id)->update(['xp' => DB::raw('CASE WHEN xp > '.(int) $achievement->xp.' THEN xp - '.(int) $achievement->xp.' ELSE 0 END')]);
             }
 
-            $this->audit->record('achievement.revoked', "Removed \"{$achievement->title}\" from ".($user?->name ?? 'a deleted account'), $user, ['type' => $achievement->type->value], $by);
+            $this->audit->record('achievement.revoked', "Removed \"{$achievement->title}\" from ".$user->name, $user, ['type' => $achievement->type->value], $by);
             $achievement->delete();
         });
     }

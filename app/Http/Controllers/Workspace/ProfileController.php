@@ -64,7 +64,7 @@ class ProfileController extends Controller
     /**
      * Active sessions for the current user (database session driver only).
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass&object{ip: mixed, agent: string, last_active: Carbon, current: bool}>
      */
     private function sessions(Request $request): Collection
     {

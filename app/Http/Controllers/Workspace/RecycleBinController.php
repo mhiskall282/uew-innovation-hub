@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Workspace;
 
 use App\Http\Controllers\Controller;
+use App\Models\GrantApplication;
+use App\Models\Post;
+use App\Models\Program;
+use App\Models\Project;
+use App\Models\Publication;
 use App\Services\AuditLogger;
 use App\Support\RecycleBin;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +32,7 @@ class RecycleBinController extends Controller
         abort_if($types === [], 403);
 
         $sections = collect($types)->map(function (array $type, string $key) {
-            /** @var class-string<Model> $model */
+            /** @var class-string<Project|Program|Post|Publication|GrantApplication> $model */
             $model = $type['model'];
 
             return [
@@ -49,9 +53,9 @@ class RecycleBinController extends Controller
     public function restore(Request $request, string $type, int $id, AuditLogger $audit): RedirectResponse
     {
         $config = RecycleBin::typesFor($request->user())[$type] ?? null;
-        abort_unless($config, 404);
+        abort_if($config === null, 404);
 
-        /** @var class-string<Model> $model */
+        /** @var class-string<Project|Program|Post|Publication|GrantApplication> $model */
         $model = $config['model'];
         $record = $model::onlyTrashed()->findOrFail($id);
         $title = (string) $record->getAttribute($config['title']);

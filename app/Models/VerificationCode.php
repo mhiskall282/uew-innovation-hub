@@ -8,8 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** A hashed one-time code. Managed only by VerificationService. */
+/** A hashed one-time code. Managed only by VerificationService. *
+ * @property Carbon $expires_at
+ * @property Carbon|null $consumed_at
+ */
 class VerificationCode extends Model
 {
     use Prunable;
@@ -39,6 +43,7 @@ class VerificationCode extends Model
         return static::query()->where(fn ($q) => $q->where('expires_at', '<', $cutoff)->orWhere('consumed_at', '<', $cutoff));
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -47,7 +47,9 @@ class PartnerAccountController extends Controller
     public function toggle(Request $request, Organization $organization, User $user): RedirectResponse
     {
         $this->authorizeAccount($organization, $user);
-        $this->accounts->setActive($user, ! $user->is_active, $request->user());
+        $user->is_active
+            ? $this->accounts->deactivate($user, $request->user())
+            : $this->accounts->activate($user, $request->user());
 
         return back()->with('status', $user->is_active ? "{$user->name} can sign in again." : "{$user->name} was deactivated and signed out.");
     }

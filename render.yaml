@@ -17,7 +17,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
-    autoDeploy: true
+    # Deploy a commit on main only after its GitHub CI checks pass (TD-014).
+    # Services created by hand ignore this; see docs/SETTINGS.md section 3.4.
+    autoDeployTrigger: checksPass
     envVars:
       - key: APP_NAME
         value: UEW Innovation Hub

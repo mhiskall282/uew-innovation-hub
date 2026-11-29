@@ -9,12 +9,14 @@ use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * A message sent through the public contact form.
  *
  * @property ContactStatus $status
+ * @property Carbon|null $read_at
  */
 class ContactMessage extends Model
 {
@@ -47,6 +49,7 @@ class ContactMessage extends Model
         return (int) Cache::remember(self::NEW_COUNT_CACHE_KEY, 60, fn () => static::where('status', ContactStatus::New)->count());
     }
 
+    /** @return BelongsTo<User, $this> */
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * A news article, blog post or announcement.
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *   in past/now => published
  *
  * @property PostType $type
+ * @property Carbon|null $published_at
  */
 class Post extends Model
 {
@@ -45,6 +47,7 @@ class Post extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');

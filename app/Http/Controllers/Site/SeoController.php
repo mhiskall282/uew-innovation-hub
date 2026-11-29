@@ -10,7 +10,9 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Program;
 use App\Models\Project;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /** robots.txt and sitemap.xml. Both follow the SEARCH_INDEXING setting. */
@@ -38,6 +40,7 @@ class SeoController extends Controller
     public function sitemap(): Response
     {
         $xml = Cache::remember('seo.sitemap', now()->addHour(), function () {
+            /** @var Collection<int, array{0: string, 1: CarbonInterface|null, 2: string}> $urls url, last modified, priority */
             $urls = collect([
                 [route('site.home'), null, '1.0'],
                 [route('site.programs.index'), null, '0.9'],

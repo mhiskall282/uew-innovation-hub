@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * An opportunity members can apply to: a grant call, fellowship, incubation
@@ -24,6 +25,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property ProgramStatus $status
  * @property ProgramType $type
+ * @property Carbon|null $opens_at
+ * @property Carbon|null $closes_at
+ * @property Carbon|null $starts_at
+ * @property Carbon|null $published_at
+ * @property list<array<string, mixed>>|null $form_schema
+ * @property int|null $accepted_count
  */
 class Program extends Model
 {
@@ -53,11 +60,13 @@ class Program extends Model
         ];
     }
 
+    /** @return HasMany<ProgramApplication, $this> */
     public function applications(): HasMany
     {
         return $this->hasMany(ProgramApplication::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -84,7 +93,7 @@ class Program extends Model
 
     public function scopeClosedForApplications(Builder $query): Builder
     {
-        return $query->visible()->where(fn ($q) => $q
+        return $this->scopeVisible($query)->where(fn ($q) => $q
             ->where('status', ProgramStatus::Closed)
             ->orWhere('closes_at', '<=', now()));
     }

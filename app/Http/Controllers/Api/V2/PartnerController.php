@@ -22,7 +22,7 @@ class PartnerController extends ApiController
             ->withCount(['projects' => fn ($q) => $q->where('is_public', true)])
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when(trim((string) ($filters['search'] ?? '')) !== '', function ($q) use ($filters) {
-                $operator = $q->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $operator = $q->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
                 $q->where('name', $operator, '%'.addcslashes(trim($filters['search']), '%_\\').'%');
             });
 

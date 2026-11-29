@@ -66,13 +66,13 @@ class GrantApplicationController extends Controller
     {
         Gate::authorize('review', $application);
 
-        $grants->review(
-            $application,
-            GrantStatus::from($request->validated('status')),
-            $request->validated('reviewer_notes'),
-            $request->user(),
-            $request->boolean('notify_applicant'),
-        );
+        $previous = $application->status;
+        $grants->review($application, GrantStatus::from($request->validated('status')), $request->validated('reviewer_notes'), $request->user());
+
+        // Only a real change is e-mailed, and only when the reviewer ticked "notify".
+        if ($request->boolean('notify_applicant') && $previous !== $application->status) {
+            $grants->notifyApplicant($application);
+        }
 
         return redirect()
             ->route('workspace.grants.show', $application)

@@ -17,12 +17,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 /**
  * Staff and member accounts share one table; `role` tells them apart.
  *
  * @property Role $role
  * @property Affiliation|null $affiliation
+ * @property Carbon|null $email_verified_at
+ * @property Carbon|null $onboarded_at
+ * @property Carbon|null $date_of_birth
+ * @property Carbon|null $last_login_at
+ * @property list<string>|null $interests
  */
 class User extends Authenticatable
 {
@@ -87,31 +93,37 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return HasMany<Project, $this> */
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class, 'created_by');
     }
 
+    /** @return HasMany<Post, $this> */
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class, 'author_id');
     }
 
+    /** @return HasMany<ActivityLog, $this> */
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
     }
 
+    /** @return HasMany<ProgramApplication, $this> */
     public function applications(): HasMany
     {
         return $this->hasMany(ProgramApplication::class);
     }
 
+    /** @return HasMany<Achievement, $this> */
     public function achievements(): HasMany
     {
         return $this->hasMany(Achievement::class)->latest('awarded_at');
     }
 
+    /** @return HasMany<ProgressReport, $this> */
     public function progressReports(): HasMany
     {
         return $this->hasMany(ProgressReport::class);
@@ -125,7 +137,7 @@ class User extends Authenticatable
 
     public function scopeOnLeaderboard(Builder $query): Builder
     {
-        return $query->members()->active()->where('public_profile', true)->where('xp', '>', 0);
+        return $this->scopeActive($this->scopeMembers($query))->where('public_profile', true)->where('xp', '>', 0);
     }
 
     /**
@@ -305,7 +317,7 @@ class User extends Authenticatable
         $roles = collect(Role::cases())->filter(fn (Role $r) => $r->allows($permission))->map->value->all();
 
         // Through the role, or (staff only) through a permission group that grants it.
-        return $query->active()->where(fn (Builder $q) => $q
+        return $this->scopeActive($query)->where(fn (Builder $q) => $q
             ->whereIn('role', $roles)
             ->orWhere(fn (Builder $viaGroup) => $viaGroup
                 ->whereIn('role', array_map(fn (Role $r) => $r->value, Role::staff()))

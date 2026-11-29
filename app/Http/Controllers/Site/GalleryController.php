@@ -49,7 +49,7 @@ class GalleryController extends Controller
     public function photo(Request $request, AlbumPhoto $photo, string $size): StreamedResponse
     {
         $album = $photo->album;
-        abort_unless($album, 404);
+        abort_if($album === null, 404);
 
         $public = $album->is_published;
         abort_unless($public || ($request->user() && Gate::forUser($request->user())->allows('viewUnpublished', $album)), 404);

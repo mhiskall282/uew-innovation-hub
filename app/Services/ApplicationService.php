@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\HubNotification;
 use App\Support\ApplicationAnswers;
 use App\Support\BestEffort;
+use App\Support\BulkDecision;
 use App\Support\Demographics;
 use App\Support\FormSchema;
 use Illuminate\Support\Collection;
@@ -205,18 +206,16 @@ final class ApplicationService
         return $application;
     }
 
-    /**
-     * Apply one decision to many submitted applications in a programme.
-     *
-     * @param  list<int>  $ids
-     */
-    public function bulkReview(Program $program, array $ids, ApplicationStatus $status, bool $notify, User $reviewer): int
+    /** Apply one decision to many submitted applications in a programme. Returns how many changed. */
+    public function bulkReview(Program $program, BulkDecision $decision, User $reviewer): int
     {
+        $status = $decision->status;
+        $notify = $decision->emailApplicants;
         $count = 0;
 
         ProgramApplication::query()
             ->where('program_id', $program->id)
-            ->whereIn('id', $ids)
+            ->whereIn('id', $decision->applicationIds)
             ->whereNotIn('status', [ApplicationStatus::Draft, ApplicationStatus::Withdrawn])
             ->with('applicant:id,name,email', 'program:id,title,slug')
             ->get()

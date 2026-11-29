@@ -17,9 +17,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * @property ProjectStatus $status
+ * @property Carbon|null $start_date
+ * @property Carbon|null $end_date
+ * @property int $progress
+ * @property int|null $aggregate
+ * @property int|null $reached
  */
 class Project extends Model
 {
@@ -63,19 +69,23 @@ class Project extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsToMany<Organization, $this, ProjectPartnerLink> */
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'project_organizations')
+            ->using(ProjectPartnerLink::class)
             ->withPivot('role')
             ->withTimestamps()
             ->orderBy('name');
     }
 
+    /** @return HasMany<Publication, $this> */
     public function publications(): HasMany
     {
         return $this->hasMany(Publication::class);
@@ -91,7 +101,7 @@ class Project extends Model
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $query->search($filters['search'] ?? null, ['title', 'summary', 'lead_researcher', 'department']);
+        $this->scopeSearch($query, $filters['search'] ?? null, ['title', 'summary', 'lead_researcher', 'department']);
 
         $status = $filters['status'] ?? null;
         if ($status && ProjectStatus::tryFrom($status)) {
@@ -120,7 +130,7 @@ class Project extends Model
      */
     public static function yearExpression(): string
     {
-        return match ((new static)->getConnection()->getDriverName()) {
+        return match ((new self)->getConnection()->getDriverName()) {
             'sqlite' => "CAST(strftime('%Y', start_date) AS INTEGER)",
             'pgsql' => 'CAST(EXTRACT(YEAR FROM start_date) AS INTEGER)',
             default => 'YEAR(start_date)',

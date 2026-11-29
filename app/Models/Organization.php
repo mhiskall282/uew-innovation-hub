@@ -15,6 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A partner organisation (funder, agency, institution) linked to projects.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $type
+ * @property string|null $website
+ * @property string|null $contact_email
+ * @property-read ProjectPartnerLink|null $pivot the link row, when loaded through Project::organizations()
  */
 class Organization extends Model
 {
@@ -27,9 +34,11 @@ class Organization extends Model
         'contact_email',
     ];
 
+    /** @return BelongsToMany<Project, $this, ProjectPartnerLink> */
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_organizations')
+            ->using(ProjectPartnerLink::class)
             ->withPivot('role')
             ->withTimestamps();
     }

@@ -170,7 +170,7 @@ final class InsightsService
         return $interests;
     }
 
-    /** @return Collection<string, int> */
+    /** @return Collection<string, int<0, max>> */
     private function ageBands($members): Collection
     {
         $bands = [];
@@ -187,14 +187,18 @@ final class InsightsService
      * Top 10 members by XP earned in the period, using the same XP rules as
      * EngagementService. All time uses the stored running total.
      *
-     * @return Collection<int, object{user: User, xp: int, badges: int}>
+     * @return Collection<int, \stdClass> each with user (User|null), xp (int) and badges (int)
      */
     private function leaders(DateRange $range): Collection
     {
         if ($range->isAllTime()) {
-            return User::members()->active()->where('xp', '>', 0)->withCount('achievements')
+            /** @var Collection<int, \stdClass> $allTime */
+            $allTime = User::members()->active()->where('xp', '>', 0)->withCount('achievements')
                 ->orderByDesc('xp')->take(10)->get(['id', 'name', 'xp', 'public_profile'])
-                ->map(fn (User $u) => (object) ['user' => $u, 'xp' => (int) $u->xp, 'badges' => (int) $u->achievements_count]);
+                ->map(fn (User $u): \stdClass => (object) ['user' => $u, 'xp' => (int) $u->xp, 'badges' => (int) $u->achievements_count])
+                ->toBase();
+
+            return $allTime;
         }
 
         $xp = [];
@@ -221,9 +225,12 @@ final class InsightsService
         $top = array_slice($xp, 0, 10, true);
         $users = User::members()->active()->whereKey(array_keys($top))->get(['id', 'name', 'xp', 'public_profile'])->keyBy('id');
 
-        return collect($top)
+        /** @var Collection<int, \stdClass> $leaders */
+        $leaders = collect($top)
             ->filter(fn ($points, $id) => $users->has($id) && $points > 0)
-            ->map(fn ($points, $id) => (object) ['user' => $users[$id], 'xp' => (int) $points, 'badges' => $badges[$id] ?? 0])
+            ->map(fn ($points, $id): \stdClass => (object) ['user' => $users[$id], 'xp' => (int) $points, 'badges' => $badges[$id] ?? 0])
             ->values();
+
+        return $leaders;
     }
 }

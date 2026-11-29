@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $submitted_at
  * @property Carbon|null $decided_at
  * @property-read Program|null $program
+ * @property array<string, mixed>|null $answers
+ * @property array<string, mixed>|null $applicant_snapshot
  */
 class ProgramApplication extends Model
 {
@@ -71,26 +73,31 @@ class ProgramApplication extends Model
         return 'reference';
     }
 
+    /** @return BelongsTo<Program, $this> */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class)->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** @return HasMany<ApplicationMessage, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(ApplicationMessage::class)->oldest('id');
     }
 
+    /** @return HasMany<ProgressReport, $this> */
     public function progressReports(): HasMany
     {
         return $this->hasMany(ProgressReport::class)->latest('period_end');

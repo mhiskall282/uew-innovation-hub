@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ReportStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A progress and budget report from an accepted applicant (incubatee,
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * line_items: list of {category, description, budgeted, spent}
  *
  * @property ReportStatus $status
+ * @property Carbon|null $reviewed_at
+ * @property Carbon|null $period_start
+ * @property Carbon|null $period_end
  */
 class ProgressReport extends Model
 {
@@ -67,16 +71,19 @@ class ProgressReport extends Model
         return 'reference';
     }
 
+    /** @return BelongsTo<ProgramApplication, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(ProgramApplication::class, 'program_application_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

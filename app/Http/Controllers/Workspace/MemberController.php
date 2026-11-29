@@ -60,7 +60,7 @@ class MemberController extends Controller
     {
         abort_unless($member->isMember(), 404);
 
-        $users->setActive($member, ! $member->is_active);
+        $users->toggleActive($member);
 
         return back()->with('status', $member->is_active ? "{$member->name} can sign in again." : "{$member->name} has been suspended and signed out.");
     }
