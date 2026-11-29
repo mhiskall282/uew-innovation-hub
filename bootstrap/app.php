@@ -5,7 +5,9 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureOnboarded;
+use App\Http\Middleware\EnsurePartner;
 use App\Http\Middleware\EnsurePasswordIsCurrent;
+use App\Http\Middleware\RedirectPartnersToPartnerPortal;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\ErrorTracker;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureAccountIsActive::class,
             'verified.email' => EnsureEmailIsVerified::class,
             'onboarded' => EnsureOnboarded::class,
+            'partner' => EnsurePartner::class,
+            'not.partner' => RedirectPartnersToPartnerPortal::class,
             'api.version' => ApiVersion::class,
         ]);
 

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Role;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +47,16 @@ class UserFactory extends Factory
     }
 
     /** A verified, onboarded public member. */
+    /** A partner portal account belonging to the given organisation. */
+    public function partner(Organization $organization): static
+    {
+        return $this->state(fn () => [
+            'role' => Role::Partner,
+            'organization_id' => $organization->id,
+            'department' => null,
+        ]);
+    }
+
     public function member(): static
     {
         return $this->state(fn () => [

@@ -17,7 +17,11 @@ class NotificationController extends Controller
         $filter = $request->query('filter') === 'unread' ? 'unread' : 'all';
 
         return view('notifications.index', [
-            'layout' => $user->isStaff() ? 'layouts.workspace' : 'layouts.portal',
+            'layout' => match (true) {
+                $user->isStaff() => 'layouts.workspace',
+                $user->isPartner() => 'layouts.partner',
+                default => 'layouts.portal',
+            },
             'filter' => $filter,
             'unread' => $user->unreadNotifications()->count(),
             'notifications' => ($filter === 'unread' ? $user->unreadNotifications() : $user->notifications())

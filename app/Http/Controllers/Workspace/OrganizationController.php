@@ -65,6 +65,7 @@ class OrganizationController extends Controller
         return view('workspace.organizations.edit', [
             'organization' => $organization,
             'types' => config('hub.organization_types'),
+            'partnerAccounts' => $organization->partnerAccounts()->orderBy('name')->get(['id', 'name', 'email', 'is_active', 'last_login_at']),
         ]);
     }
 

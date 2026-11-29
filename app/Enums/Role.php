@@ -17,6 +17,7 @@ enum Role: string
     case Intern = 'intern';
     case Viewer = 'viewer';
     case Member = 'member';
+    case Partner = 'partner';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum Role: string
             self::Intern => 'Communications Intern',
             self::Viewer => 'Read-only Staff',
             self::Member => 'Member',
+            self::Partner => 'Partner organisation',
         };
     }
 
@@ -39,6 +41,7 @@ enum Role: string
             self::Intern => 'Drafts news and blog posts for an officer to publish.',
             self::Viewer => 'Read-only access to the project portfolio.',
             self::Member => 'Public account used to apply for programmes.',
+            self::Partner => 'Funder or partner organisation: sees the projects it is linked to, their progress and reports.',
         };
     }
 
@@ -50,12 +53,13 @@ enum Role: string
             self::Reviewer => 'purple',
             self::Intern => 'green',
             self::Viewer, self::Member => 'slate',
+            self::Partner => 'gold',
         };
     }
 
     public function isStaff(): bool
     {
-        return $this !== self::Member;
+        return $this !== self::Member && $this !== self::Partner;
     }
 
     /**
@@ -100,7 +104,8 @@ enum Role: string
                 Permission::WorkspaceAccess,
                 Permission::ProjectsView,
             ],
-            self::Member => [],
+            // Partners see their own organisation's data through the partner portal, never the workspace.
+            self::Member, self::Partner => [],
         };
     }
 

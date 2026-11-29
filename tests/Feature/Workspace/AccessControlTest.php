@@ -52,6 +52,7 @@ class AccessControlTest extends TestCase
         'intern' => ['posts', 'new post'],
         'viewer' => [],
         'member' => null, // no workspace at all
+        'partner' => null, // partner portal only
     ];
 
     public static function roles(): array

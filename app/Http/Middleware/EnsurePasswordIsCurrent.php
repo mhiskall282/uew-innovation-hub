@@ -20,6 +20,7 @@ class EnsurePasswordIsCurrent
         'logout',
         'workspace.profile.edit', 'workspace.profile.password',
         'portal.profile.edit', 'portal.profile.password',
+        'partner.account', 'partner.account.password',
         'onboarding.show', 'onboarding.store',
         'verification.*', 'password.*',
     ];
@@ -32,7 +33,11 @@ class EnsurePasswordIsCurrent
             return $next($request);
         }
 
-        $target = $user->role->isStaff() ? 'workspace.profile.edit' : 'portal.profile.edit';
+        $target = match (true) {
+            $user->role->isStaff() => 'workspace.profile.edit',
+            $user->isPartner() => 'partner.account',
+            default => 'portal.profile.edit',
+        };
 
         if ($request->expectsJson()) {
             return response()->json(['message' => 'Choose a new password before continuing.'], 403);

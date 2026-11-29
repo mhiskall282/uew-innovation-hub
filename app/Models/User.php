@@ -12,6 +12,7 @@ use App\Services\EngagementService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -191,6 +192,30 @@ class User extends Authenticatable
         return $this->role === Role::Member;
     }
 
+    public function isPartner(): bool
+    {
+        return $this->role === Role::Partner;
+    }
+
+    /**
+     * The partner organisation a Partner account belongs to.
+     *
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * The organisation of a signed-in partner. The `partner` middleware
+     * guarantees it exists, so a missing one is a programming error.
+     */
+    public function partnerOrganization(): Organization
+    {
+        return $this->organization ?? throw new \LogicException("User {$this->id} is not linked to a partner organisation.");
+    }
+
     public function isStaff(): bool
     {
         return $this->role->isStaff();
@@ -210,7 +235,11 @@ class User extends Authenticatable
     /** Where this account lands after signing in. */
     public function homeUrl(): string
     {
-        return $this->isStaff() ? route('workspace.dashboard') : route('portal.dashboard');
+        return match (true) {
+            $this->isStaff() => route('workspace.dashboard'),
+            $this->isPartner() => route('partner.dashboard'),
+            default => route('portal.dashboard'),
+        };
     }
 
     public function firstName(): string
@@ -251,7 +280,12 @@ class User extends Authenticatable
 
     public function scopeStaff(Builder $query): Builder
     {
-        return $query->where('role', '!=', Role::Member->value);
+        return $query->whereIn('role', array_map(fn (Role $role) => $role->value, Role::staff()));
+    }
+
+    public function scopePartners(Builder $query): Builder
+    {
+        return $query->where('role', Role::Partner->value);
     }
 
     public function scopeMembers(Builder $query): Builder

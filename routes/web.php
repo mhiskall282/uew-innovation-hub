@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Partner;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\Site;
 use App\Http\Controllers\Workspace;
@@ -117,7 +118,24 @@ Route::middleware(['auth', 'active'])->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'active', 'verified.email', 'onboarded'])->group(function () {
+/*
+|--------------------------------------------------------------------------
+| Partner portal
+|--------------------------------------------------------------------------
+| Read-only view of the projects a partner organisation is linked to.
+*/
+Route::prefix('partner')->name('partner.')->middleware(['auth', 'active', 'verified.email', 'partner'])->group(function () {
+    Route::get('/', Partner\DashboardController::class)->name('dashboard');
+    Route::get('/projects', [Partner\ProjectController::class, 'index'])->name('projects.index');
+    Route::get('/projects/{project}', [Partner\ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/projects/{project}/report', [Partner\ProjectController::class, 'report'])->middleware('throttle:30,1')->name('projects.report');
+    Route::get('/account', [Partner\AccountController::class, 'edit'])->name('account');
+    Route::put('/account/organisation', [Partner\AccountController::class, 'updateOrganization'])->name('account.organization');
+    Route::put('/account/profile', [Partner\AccountController::class, 'updateProfile'])->name('account.profile');
+    Route::put('/account/password', [Partner\AccountController::class, 'password'])->name('account.password');
+});
+
+Route::middleware(['auth', 'active', 'verified.email', 'onboarded', 'not.partner'])->group(function () {
     Route::get('/programmes/{program}/apply', [Portal\ApplicationController::class, 'create'])->name('portal.apply');
     Route::post('/programmes/{program}/apply', [Portal\ApplicationController::class, 'store'])->middleware('throttle:30,1')->name('portal.apply.store');
 
@@ -223,6 +241,9 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
     });
     Route::resource('publications', Workspace\PublicationController::class)->except('show');
     Route::resource('organizations', Workspace\OrganizationController::class)->except('show');
+    Route::post('/organizations/{organization}/partner-accounts', [Workspace\PartnerAccountController::class, 'store'])->middleware('throttle:20,1')->name('organizations.partners.store');
+    Route::post('/organizations/{organization}/partner-accounts/{user}/resend', [Workspace\PartnerAccountController::class, 'resend'])->middleware('throttle:10,1')->name('organizations.partners.resend');
+    Route::patch('/organizations/{organization}/partner-accounts/{user}/toggle', [Workspace\PartnerAccountController::class, 'toggle'])->name('organizations.partners.toggle');
 
     Route::middleware('can:pages.manage')->group(function () {
         Route::resource('pages', Workspace\PageController::class)->except('show');

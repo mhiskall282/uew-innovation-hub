@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Role;
 use App\Models\Concerns\FlushesMetrics;
 use App\Models\Concerns\RecordsApiTombstones;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A partner organisation (funder, agency, institution) linked to projects.
@@ -30,6 +32,16 @@ class Organization extends Model
         return $this->belongsToMany(Project::class, 'project_organizations')
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * People from this organisation who can sign in to the partner portal.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function partnerAccounts(): HasMany
+    {
+        return $this->hasMany(User::class)->where('role', Role::Partner->value);
     }
 
     /** Public API (v2) identity and visibility; see Concerns\RecordsApiTombstones. */

@@ -14,6 +14,7 @@ final class ProjectService
     public function __construct(
         private readonly DocumentStorage $documents,
         private readonly AuditLogger $audit,
+        private readonly PartnerNotifier $partners,
     ) {}
 
     /**
@@ -32,9 +33,10 @@ final class ProjectService
             }
 
             $project->save();
-            $project->organizations()->sync($partners);
+            $linked = $project->organizations()->sync($partners);
 
             $this->audit->record('project.created', "Registered project \"{$project->title}\"", $project);
+            $this->partners->linkedToProject($project, array_values($linked['attached']));
 
             return $project;
         });
@@ -68,6 +70,8 @@ final class ProjectService
             }
 
             $this->audit->record('project.updated', "Updated project \"{$project->title}\"", $project, $changes);
+            $this->partners->projectChanged($project, $changes);
+            $this->partners->linkedToProject($project, array_values($partnerChanges['attached']));
 
             return $project;
         });
