@@ -13,7 +13,7 @@ PHP (`composer.json`):
 | --- | --- | --- |
 | `php` `^8.2` | platform | Minimum PHP. CI and Docker use 8.4 |
 | `laravel/framework` `^12.0` | require | Framework (12.73.0 locally) |
-| `laravel/tinker` `^2.10.1` | require | REPL |
+| `laravel/tinker` `^3.2` | require | REPL |
 | `barryvdh/laravel-dompdf` `^3.1` | require | PDF reports |
 | `league/flysystem-aws-s3-v3` `^3.0` | require | S3-compatible document and photo storage |
 | `fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`, `phpunit/phpunit` `^11.5.50` | require-dev | Testing |

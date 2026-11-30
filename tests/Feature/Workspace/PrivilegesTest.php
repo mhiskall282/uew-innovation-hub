@@ -128,7 +128,8 @@ class PrivilegesTest extends TestCase
     public function test_director_sends_password_reset_and_verification_emails_without_knowing_passwords(): void
     {
         $this->signInAs(Role::SuperAdmin);
-        $staff = $this->staff(Role::Officer);
+        // Has signed in before, so this is a reset (never-signed-in staff get the invitation again).
+        $staff = $this->staff(Role::Officer, ['last_login_at' => now()->subDay()]);
         $member = User::factory()->member()->create(['email_verified_at' => null]);
 
         $this->post(route('workspace.users.password-reset', $staff))->assertRedirect()->assertSessionHas('status');

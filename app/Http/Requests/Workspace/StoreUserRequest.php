@@ -29,7 +29,8 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'department' => ['nullable', 'string', 'max:255'],
             'role' => ['required', Rule::enum(Role::class)->only(Role::staff())],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            // Optional: when blank, the invitation e-mail lets the person choose their own.
+            'password' => ['nullable', 'confirmed', Password::defaults()],
         ];
     }
 }

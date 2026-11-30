@@ -7,20 +7,19 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Organization;
 use App\Models\User;
-use App\Models\VerificationCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Partner accounts: staff invite people from a partner organisation, who then
  * see that organisation's projects in the partner portal. Staff never choose
- * or see the password: the invitation is a password-set e-mail.
+ * or see the password: the invitation e-mail has a button to choose one.
  */
 final class PartnerAccountService
 {
     public function __construct(
         private readonly AuditLogger $audit,
-        private readonly VerificationService $codes,
+        private readonly AccountInvitationService $invitations,
         private readonly UserService $users,
     ) {}
 
@@ -43,14 +42,15 @@ final class PartnerAccountService
             return $user;
         });
 
-        $this->sendPasswordSetEmail($user);
+        $this->sendInvitation($user, $actor);
 
         return $user;
     }
 
-    public function sendPasswordSetEmail(User $user): void
+    /** The invitation (or a fresh one): role, what partners can do, and a button to choose a password. */
+    public function sendInvitation(User $user, User $actor): void
     {
-        $this->codes->issue($user, VerificationCode::RESET_PASSWORD);
+        $this->invitations->send($user, $actor);
     }
 
     public function activate(User $user, User $actor): void

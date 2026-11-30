@@ -28,7 +28,7 @@ These need an account owner or a decision. Nothing in the code can do them. [SET
 | 1 | Raise test coverage from 91.89% towards full (the CI gate is at 91%), and try mutation testing (AmaliTech §9). | Medium | TD-028 |
 | 2 | Browser tests for creating a programme, publishing a post, uploading photos and sending a broadcast. | Medium | [end-to-end-testing](10-testing-and-quality/end-to-end-testing.md) |
 | 3 | An OpenAPI description of API v2, generated from the resource classes. | Medium | [api-overview](06-api-reference/api-overview.md) |
-| 4 | Partner portal: let partners download a project's history as CSV, and add a sponsor view per programme. | Medium | [partner-portal](02-user-guide/feature-guides/partner-portal.md) |
+| 4 | Partner portal: a sponsor view per programme (partners can already download their projects as Excel or CSV). | Medium | [partner-portal](02-user-guide/feature-guides/partner-portal.md) |
 
 ## 3. Good first issues
 
@@ -49,5 +49,6 @@ The items below were on this list and are now done. Details are in the [technica
 - Partner and sponsor portal with dashboards.
 - Live notification bell.
 - Authenticated API v2 with personal access tokens, a deletions feed for app sync, and cursor validation.
+- Exports of the portfolio and Hub report as CSV, Excel or PDF; partner project downloads; e-mail changes for every account; charts on the staff, member and partner dashboards.
 - Daily data pruning (hub:prune), an empty static-analysis baseline, a coverage gate in CI, no boolean switch arguments, and the tester password removed from git history.
 - Restoring deleted items, forced password changes, member data export and erasure, the review state machine and re-applying after withdrawal.

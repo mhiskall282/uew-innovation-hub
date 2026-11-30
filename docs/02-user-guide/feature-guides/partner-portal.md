@@ -1,6 +1,6 @@
 # Partner portal
 
-> **Audience:** Funders, sponsors and partner organisations; Hub staff who invite them · **Last verified:** 2026-12-02 against commit `37cb4f0`
+> **Audience:** Funders, sponsors and partner organisations; Hub staff who invite them · **Last verified:** 2026-12-03 against branch `chore/dependency-updates-and-portal-dashboards`
 > **Related:** [User roles and permissions](../user-roles-and-permissions.md), [Notifications](../notifications-guide.md), [API authentication](../../06-api-reference/authentication.md)
 
 The partner portal lets a partner organisation follow the projects it supports, without asking the Hub for updates. It is read-only. Partners see only their own organisation's projects.
@@ -12,11 +12,13 @@ The partner portal lets a partner organisation follow the projects it supports, 
 | See every project your organisation is linked to, including ones not shown on the public site | **Overview** and **Projects** |
 | Follow status, people reached against target, and funding | Each project page |
 | Download project reports and publications | Each project page |
+| See charts of your projects by status, reach against target, and reach per project | **Overview** |
+| Download all your projects as Excel (.xlsx) or CSV: title, focus area, status, your role, dates, people targeted and reached, progress, grant amount, lead researcher, last update | **Overview** → **Download projects**, or **Projects** → **Download** |
 | Get notified when a project changes status or reach, gets a new report, or your organisation is added to it | The bell, and **Notifications** |
 | Update your organisation's website and contact e-mail | **Organisation & access** |
 | Let an app or spreadsheet read your projects | **Organisation & access** → API tokens |
 
-You cannot see other organisations' projects or edit anything in the staff workspace. To add or remove people from your organisation, contact the Hub. The **Organisation & access** page lists exactly what partner accounts can and cannot do.
+You cannot see other organisations' projects or edit anything in the staff workspace. To add or remove people from your organisation, contact the Hub. Downloads contain only what the project pages already show you, and each one is recorded in the Hub's audit log (`report.partner_projects_exported`). The **Organisation & access** page lists exactly what partner accounts can and cannot do.
 
 ## Getting an account (for partners)
 
@@ -32,7 +34,7 @@ You need the **Manage partner organisations** permission (Programme Officers and
 
 1. Go to Workspace → **Partners** and open the organisation.
 2. Under **Partner portal accounts**, enter the person's name and e-mail, then click **Invite**.
-3. They receive a password-set e-mail. The list shows when each person last signed in.
+3. They receive an **Account invitation** e-mail: what partner access allows, where to sign in, and a button to choose their own password (works once, valid 72 hours). At their first sign-in they land on **Organisation & access**. The list shows when each person last signed in; use **Resend** if the invitation expired.
 4. Use **Resend invitation** if the e-mail expired, or **Deactivate** to remove access straight away. Deactivating signs them out everywhere.
 
 Every invitation, deactivation and reactivation is recorded in the audit log.

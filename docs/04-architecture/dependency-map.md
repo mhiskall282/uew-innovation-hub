@@ -232,7 +232,7 @@ flowchart LR
 | `laravel/framework` `^12.0` | require | Everything: routing, Eloquent, queue, mail, validation, storage, rate limiting. |
 | `barryvdh/laravel-dompdf` `^3.1` | require | `Workspace\ReportController` (PDF export of the Hub report). |
 | `league/flysystem-aws-s3-v3` `^3.0` | require | The `s3` disk in `config/filesystems.php`, used when `DOCUMENTS_DISK=s3` or `GALLERY_DISK=s3`. |
-| `laravel/tinker` `^2.10.1` | require | `php artisan tinker` for developers. It is in `require`, so it is also installed in production images. |
+| `laravel/tinker` `^3.2` | require | `php artisan tinker` for developers. It is in `require`, so it is also installed in production images. |
 | `phpunit/phpunit` `^11.5.50` | dev | `tests/Feature`, `tests/Unit`. |
 | `laravel/pint` `^1.24` | dev | Code style; CI step `vendor/bin/pint --test`. |
 | `mockery/mockery` `^1.6`, `fakerphp/faker` `^1.23` | dev | Tests and factories. |

@@ -32,11 +32,21 @@ class SessionController extends Controller
         // New session id prevents session fixation.
         $request->session()->regenerate();
 
+        $firstSignIn = $user->last_login_at === null;
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->saveQuietly();
         $this->audit->record('auth.login', "{$user->name} signed in", $user, actor: $user);
 
         if (! $user->hasVerifiedEmail()) {
             return redirect()->route('verification.notice');
+        }
+
+        // Accounts the Hub created: start where the person sets up their profile.
+        // (Members are sent through onboarding by the `onboarded` middleware.)
+        if ($firstSignIn && ! $user->isMember()) {
+            $request->session()->forget('url.intended');
+
+            return redirect($user->isPartner() ? route('partner.account') : route('workspace.profile.edit'))
+                ->with('status', "Welcome, {$user->firstName()}. Start by checking your details here.");
         }
 
         // Members never land in the staff workspace, even via an intended URL.

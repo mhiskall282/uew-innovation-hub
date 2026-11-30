@@ -13,7 +13,7 @@ This page lists the languages, frameworks, libraries and services the platform u
 | Laravel | `^12.0` | v12.73.0 | Framework |
 | barryvdh/laravel-dompdf | `^3.1` | v3.1.2 (dompdf/dompdf v3.1.6) | PDF report export |
 | league/flysystem-aws-s3-v3 | `^3.0` | 3.35.3 (aws/aws-sdk-php 3.407.1) | S3-compatible document and photo storage |
-| laravel/tinker | `^2.10.1` | v2.11.1 | Interactive console |
+| laravel/tinker | `^3.2` | v3.2.0 | Interactive console |
 | league/commonmark | pulled in by Laravel | 2.10.7 | Markdown for staff-edited pages |
 
 Local development on this machine runs PHP 8.4.27 (`php -v`).
@@ -67,7 +67,7 @@ Local development on this machine runs PHP 8.4.27 (`php -v`).
 
 `Dockerfile` has three stages:
 
-1. `node:22-alpine` builds the assets with `npm ci` and `npm run build`.
+1. `node:26-alpine` builds the assets with `npm ci` and `npm run build`.
 2. `composer:2` installs PHP packages without dev dependencies.
 3. `php:8.4-apache` runs the app. It installs `pdo_pgsql`, `pdo_mysql`, `zip`, `intl`, `bcmath`, `opcache` and `gd`, enables Apache `rewrite` and `headers`, and uses `docker/entrypoint.sh` to start.
 

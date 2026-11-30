@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Partner;
 
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Services\AuditLogger;
 use App\Services\DocumentStorage;
 use App\Services\PartnerPortal;
+use App\Services\TabularExporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Projects the partner's organisation is linked to, including internal ones. */
@@ -27,6 +33,22 @@ class ProjectController extends Controller
                 ->latest('start_date')
                 ->paginate(self::PER_PAGE),
         ]);
+    }
+
+    /** The organisation's projects as CSV or Excel (audited). */
+    public function export(Request $request, TabularExporter $exporter, AuditLogger $audit): Response
+    {
+        $validated = $request->validate(['format' => ['nullable', Rule::in([ExportFormat::Csv->value, ExportFormat::Xlsx->value])]]);
+        $format = ExportFormat::tryFrom($validated['format'] ?? '') ?? ExportFormat::Csv;
+        $organization = $request->user()->partnerOrganization();
+
+        $audit->record('report.partner_projects_exported', "{$request->user()->name} exported {$organization->name}'s projects as {$format->label()}", $organization, ['format' => $format->value]);
+
+        return $exporter->download(
+            Str::slug($organization->name).'-uew-innovation-hub-projects-'.now()->format('Y-m-d'),
+            [$this->portal->exportTable($organization)],
+            $format,
+        );
     }
 
     public function show(Request $request, Project $project): View

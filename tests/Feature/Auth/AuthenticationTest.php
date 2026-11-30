@@ -33,7 +33,8 @@ class AuthenticationTest extends TestCase
 
     public function test_staff_sign_in_lands_in_the_workspace_and_regenerates_the_session(): void
     {
-        $user = $this->staff(Role::Officer, ['email' => 'officer@uew.edu.gh']);
+        // A returning user; a first sign-in opens Account settings (AccountInvitationTest).
+        $user = $this->staff(Role::Officer, ['email' => 'officer@uew.edu.gh', 'last_login_at' => now()->subDay()]);
         $this->get('/sign-in');
         $before = session()->getId();
 

@@ -32,12 +32,52 @@ final class VerificationService
 
     public const RESEND_SECONDS = 60;
 
+    /** How long an account invitation's set-password link lasts. */
+    public const INVITATION_HOURS = 72;
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
      * @throws ValidationException when asked again too soon
      */
     public function issue(User $user, string $purpose): void
+    {
+        [$code, $link] = $this->newCode($user, $purpose, self::EXPIRY_MINUTES);
+        $reset = $purpose === VerificationCode::RESET_PASSWORD;
+
+        // The code is only ever delivered by e-mail. It is never shown on screen,
+        // stored in the session, or written to logs by the application.
+        Mail::to($user)->send(new TemplatedMail($reset ? 'password_reset_code' : 'verification_code', [
+            'name' => $user->name,
+            'first_name' => $user->firstName(),
+            'code' => $code,
+            'minutes' => self::EXPIRY_MINUTES,
+        ], $link));
+    }
+
+    /**
+     * A password-set code for an account someone else created. It lasts
+     * INVITATION_HOURS, because a new colleague may not read e-mail for a day.
+     * The caller sends the invitation e-mail (see AccountInvitationService).
+     *
+     * @return array{0: string, 1: string} the code and the signed set-password link
+     *
+     * @throws ValidationException when asked again too soon
+     */
+    public function issueInvitation(User $user): array
+    {
+        return $this->newCode($user, VerificationCode::RESET_PASSWORD, self::INVITATION_HOURS * 60);
+    }
+
+    /**
+     * Stores a fresh hashed code (invalidating earlier ones for the purpose)
+     * and returns it with a signed link to the same one-time record.
+     *
+     * @return array{0: string, 1: string}
+     *
+     * @throws ValidationException when asked again too soon
+     */
+    private function newCode(User $user, string $purpose, int $minutes): array
     {
         $throttle = "otp:{$purpose}:{$user->id}";
 
@@ -61,29 +101,20 @@ final class VerificationService
         $record->user_id = $user->id;
         $record->purpose = $purpose;
         $record->code_hash = Hash::make($code);
-        $record->expires_at = now()->addMinutes(self::EXPIRY_MINUTES);
+        $record->expires_at = now()->addMinutes($minutes);
         $record->save();
 
-        $reset = $purpose === VerificationCode::RESET_PASSWORD;
-
-        // A signed link to the same one-time record: the button in the e-mail.
-        // It expires with the code, works once, and only opens a confirmation
-        // page; nothing changes until the person presses a button there, so
-        // mail scanners that pre-open links cannot use it up.
+        // The button in the e-mail. It expires with the code, works once, and
+        // only opens a confirmation page; nothing changes until the person
+        // presses a button there, so mail scanners that pre-open links cannot
+        // use it up.
         $link = URL::temporarySignedRoute(
-            $reset ? 'password.link' : 'verification.link',
+            $purpose === VerificationCode::RESET_PASSWORD ? 'password.link' : 'verification.link',
             $record->expires_at,
             ['user' => $user->id, 'record' => $record->id],
         );
 
-        // The code is only ever delivered by e-mail. It is never shown on screen,
-        // stored in the session, or written to logs by the application.
-        Mail::to($user)->send(new TemplatedMail($reset ? 'password_reset_code' : 'verification_code', [
-            'name' => $user->name,
-            'first_name' => $user->firstName(),
-            'code' => $code,
-            'minutes' => self::EXPIRY_MINUTES,
-        ], $link));
+        return [$code, $link];
     }
 
     /**

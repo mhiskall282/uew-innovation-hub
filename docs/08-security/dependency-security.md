@@ -50,8 +50,8 @@ The scan was added in commit `9f3bdee`. Microsoft Defender had flagged a web-she
 | `composer audit` and `npm audit` run on push and pull requests only | A new advisory published between pushes is not noticed. A scheduled workflow would fix this; `ci.yml` has no `schedule` trigger |
 | `npm audit` ignores `devDependencies` (`--omit=dev`) | Build tools are not audited in CI. They are not in the runtime image |
 | No DAST scan (OWASP ZAP) | Noted as not run in `docs/audit/TEST_RESULTS.md` |
-| Base images `php:8.4-apache`, `node:22-alpine`, `composer:2` use floating tags | Rebuilds pick up upstream changes. Pinning by digest is Recommended, not implemented |
-| GitHub Actions use major tags (`actions/checkout@v5`), not commit SHAs | Standard but not hardened |
+| Base images `php:8.4-apache`, `node:26-alpine`, `composer:2` use floating tags | Rebuilds pick up upstream changes. Pinning by digest is Recommended, not implemented |
+| GitHub Actions use major tags (`actions/checkout@v7`), not commit SHAs | Standard but not hardened |
 
 ## Routine
 

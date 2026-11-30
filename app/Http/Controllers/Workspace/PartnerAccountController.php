@@ -31,17 +31,17 @@ class PartnerAccountController extends Controller
         return back()->with('status', "Invitation sent to {$user->email}. They choose their own password from the e-mail.");
     }
 
-    public function resend(Organization $organization, User $user): RedirectResponse
+    public function resend(Request $request, Organization $organization, User $user): RedirectResponse
     {
         $this->authorizeAccount($organization, $user);
 
         try {
-            $this->accounts->sendPasswordSetEmail($user);
+            $this->accounts->sendInvitation($user, $request->user());
         } catch (ValidationException $e) {
             return back()->withErrors(['partner' => $e->errors()['code'][0] ?? 'Please wait a minute before sending another e-mail.']);
         }
 
-        return back()->with('status', "A new password-set e-mail was sent to {$user->email}.");
+        return back()->with('status', "A new invitation was sent to {$user->email}.");
     }
 
     public function toggle(Request $request, Organization $organization, User $user): RedirectResponse

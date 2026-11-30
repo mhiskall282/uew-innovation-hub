@@ -4,6 +4,15 @@ All notable changes to the UEW Innovation Hub Enterprise platform will be docume
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.7.1] - 2026-12-03
+### Added
+- Account invitations: staff accounts the Hub Director creates, and partner invitations, send an "Account invitation" e-mail (role, what it allows, sign-in address, landing page, first step) with a one-time "Choose my password" button valid 72 hours. No password is e-mailed; the Director's password field is optional. First sign-in opens Account settings (staff) or Organisation & access (partners). "Send invitation again" until first sign-in. `AccountInvitationService`, `VerificationService::issueInvitation()`, template `account_invitation`.
+- Fixed: the logo link's accessible name matches its visible text (axe `label-content-name-mismatch`); the route smoke test binds a staff user in a fixed order (PostgreSQL).
+- Partner dashboard: banner, status donut, reach gauge, reach per project; partner project download as Excel or CSV (`partner.projects.export`, audited as `report.partner_projects_exported`).
+- Member dashboard: applications-by-status donut and profile-strength gauge.
+### Changed
+- GitHub Actions on Node 24 (checkout v7, setup-node v7, upload-artifact v7, download-artifact v8, setup-buildx v4); Docker asset stage on node:26-alpine; laravel/tinker 3.2, concurrently 10, @axe-core/playwright 4.14.1. Vite 8, laravel-vite-plugin 3 and PHP 8.6 are held back (front-end build and runtime changes need their own upgrade).
+
 ## [1.7.0] - 2026-12-03
 ### Added
 - Portfolio export as CSV, Excel (.xlsx, OpenSpout) or branded PDF; Hub report export as PDF, CSV or Excel (one sheet per table). `ExportFormat`, `DataTable`, `TabularExporter`, `ReportTables`. Formula-safe cells.

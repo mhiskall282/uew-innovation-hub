@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Workspace;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\VerificationCode;
+use App\Services\AccountInvitationService;
 use App\Services\AuditLogger;
 use App\Services\VerificationService;
 use Illuminate\Http\RedirectResponse;
@@ -22,12 +23,27 @@ use Illuminate\Validation\ValidationException;
  */
 class AccountEmailController extends Controller
 {
-    public function __construct(private readonly VerificationService $codes, private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly VerificationService $codes,
+        private readonly AuditLogger $audit,
+        private readonly AccountInvitationService $invitations,
+    ) {}
 
     public function passwordReset(Request $request, User $user): RedirectResponse
     {
         $this->authorizeFor($user);
         abort_unless($user->is_active, 422, 'Reactivate the account first.');
+
+        // Someone who has never signed in needs the invitation, not a reset.
+        if (! $user->isMember() && $this->invitations->isPending($user)) {
+            try {
+                $this->invitations->send($user, $request->user());
+            } catch (ValidationException $e) {
+                return back()->withErrors(['user' => $e->errors()['code'][0] ?? 'Please wait a minute before sending another e-mail.']);
+            }
+
+            return back()->with('status', "A new invitation was sent to {$user->email}.");
+        }
 
         return $this->send($request, $user, VerificationCode::RESET_PASSWORD, 'password-reset', "A password-reset e-mail was sent to {$user->email}.");
     }

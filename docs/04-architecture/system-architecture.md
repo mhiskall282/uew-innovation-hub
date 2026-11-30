@@ -75,7 +75,7 @@ flowchart TD
     Dev["Developer pushes to GitHub"] --> GH["GitHub repository (main)"]
     GH --> CI["GitHub Actions CI: Pint, Vite build, tests (sqlite, pgsql), Playwright, dependency audit, Docker image builds"]
     GH -->|"deploy after CI passes"| RB["Render builds the Dockerfile"]
-    RB --> S1["Stage 1 node:22-alpine: npm ci, npm run build"]
+    RB --> S1["Stage 1 node:26-alpine: npm ci, npm run build"]
     RB --> S2["Stage 2 composer:2: composer install --no-dev"]
     S1 --> S3["Stage 3 php:8.4-apache: copy vendor, app, public/build"]
     S2 --> S3

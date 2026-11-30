@@ -23,7 +23,7 @@ The [`Dockerfile`](../../Dockerfile) has three stages. Render runs the same buil
 
 | Stage | Base | What it does |
 | --- | --- | --- |
-| 1. `assets` | `node:22-alpine` | `npm ci`, copies `vite.config.js`, `resources/` and `app/Enums/`, runs `npm run build` into `public/build` |
+| 1. `assets` | `node:26-alpine` | `npm ci`, copies `vite.config.js`, `resources/` and `app/Enums/`, runs `npm run build` into `public/build` |
 | 2. `vendor` | `composer:2` | `composer install --no-dev --no-scripts --no-autoloader --prefer-dist --ignore-platform-reqs` |
 | 3. runtime | `php:8.4-apache` | Installs PHP extensions, copies `vendor`, the application and `public/build`, then `composer dump-autoload --optimize --classmap-authoritative --no-dev` and creates the `storage/` folders owned by `www-data` |
 
