@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.7.1] - 2026-12-03
 ### Added
+- Account invitations: staff accounts the Hub Director creates, and partner invitations, send an "Account invitation" e-mail (role, what it allows, sign-in address, landing page, first step) with a one-time "Choose my password" button valid 72 hours. No password is e-mailed; the Director's password field is optional. First sign-in opens Account settings (staff) or Organisation & access (partners). "Send invitation again" until first sign-in. `AccountInvitationService`, `VerificationService::issueInvitation()`, template `account_invitation`.
+- Fixed: the logo link's accessible name matches its visible text (axe `label-content-name-mismatch`); the route smoke test binds a staff user in a fixed order (PostgreSQL).
 - Partner dashboard: banner, status donut, reach gauge, reach per project; partner project download as Excel or CSV (`partner.projects.export`, audited as `report.partner_projects_exported`).
 - Member dashboard: applications-by-status donut and profile-strength gauge.
 ### Changed

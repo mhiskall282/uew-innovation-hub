@@ -13,9 +13,15 @@
 
     @if ($user->is_active && ! auth()->user()->is($user))
         <x-ui.card title="Help them sign in" description="You never need to know or set someone's password.">
-            <p class="text-sm text-slate-600">Send {{ $user->firstName() }} an e-mail with a secure link and a 6-digit code to choose a new password. It expires after 10 minutes and works once. Their other devices are signed out once the password changes.</p>
-            <x-ui.confirm-form class="mt-4 block" :action="route('workspace.users.password-reset', $user)" method="POST"
-                :message="'Send a password-reset e-mail to ' . $user->email . '?'" label="Send password-reset e-mail" variant="secondary" icon="mail" />
+            @if ($user->last_login_at === null)
+                <p class="text-sm text-slate-600">{{ $user->firstName() }} has not signed in yet. Send the invitation again: it explains their role and where to sign in, with a button to choose their own password. The button works once and expires after {{ \App\Services\VerificationService::INVITATION_HOURS }} hours; any earlier invitation stops working.</p>
+                <x-ui.confirm-form class="mt-4 block" :action="route('workspace.users.password-reset', $user)" method="POST"
+                    :message="'Send a new invitation to ' . $user->email . '?'" label="Send invitation again" variant="secondary" icon="mail" />
+            @else
+                <p class="text-sm text-slate-600">Send {{ $user->firstName() }} an e-mail with a secure link and a 6-digit code to choose a new password. It expires after {{ \App\Services\VerificationService::EXPIRY_MINUTES }} minutes and works once. Their other devices are signed out once the password changes.</p>
+                <x-ui.confirm-form class="mt-4 block" :action="route('workspace.users.password-reset', $user)" method="POST"
+                    :message="'Send a password-reset e-mail to ' . $user->email . '?'" label="Send password-reset e-mail" variant="secondary" icon="mail" />
+            @endif
         </x-ui.card>
     @endif
 

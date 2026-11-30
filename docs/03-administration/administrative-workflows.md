@@ -25,9 +25,9 @@ Check: Audit log shows `user.created` and `settings.updated`.
 **Who:** Hub Director.
 
 1. **Staff accounts** > **New account**. Choose the lowest role that covers their work (see [roles](role-and-permission-management.md)).
-2. Set a temporary password that meets the production rule (12+ characters, mixed case, number).
-3. Give them the password through a private channel, not by e-mail to a shared inbox. Ask them to change it at once.
-4. Check **Staff accounts** lists them as active.
+2. Leave the password blank and click **Create account and send invitation**. They get an e-mail with their role, what it allows, where to sign in and a button to choose their own password (valid 72 hours).
+3. Check **Staff accounts** lists them as active. If they did not get the e-mail, open their account and click **Send invitation again**.
+4. At their first sign-in they land on **Account settings** to finish their profile.
 
 ## 3. A staff member leaves or changes job
 

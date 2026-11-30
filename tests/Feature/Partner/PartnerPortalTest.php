@@ -70,7 +70,7 @@ class PartnerPortalTest extends TestCase
         $partner = User::where('email', 'akosua@funder.org')->sole();
         $this->assertSame(Role::Partner, $partner->role);
         $this->assertSame($organization->id, $partner->organization_id);
-        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $m) => $m->templateKey === 'password_reset_code' && $m->hasTo('akosua@funder.org'));
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $m) => $m->templateKey === 'account_invitation' && $m->hasTo('akosua@funder.org') && $m->values['role'] === 'partner');
         $this->assertDatabaseHas('activity_logs', ['action' => 'organization.partner_invited']);
     }
 

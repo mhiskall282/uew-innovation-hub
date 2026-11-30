@@ -7,6 +7,7 @@ This log records what was documented, updated and verified, newest first. Add an
 
 ## 2026-12-03: Dependency updates and portal dashboards (branch `chore/dependency-updates-and-portal-dashboards`)
 ### Updated
+- [User management](03-administration/user-management.md), [Administrative workflows](03-administration/administrative-workflows.md) and [Partner portal](02-user-guide/feature-guides/partner-portal.md): new accounts get an invitation e-mail with a 72-hour set-password button; no password is shared; first sign-in opens the person's settings page.
 - [Partner portal](02-user-guide/feature-guides/partner-portal.md): dashboard charts and the Excel or CSV project download.
 - [Open work](OPEN-WORK.md): the partner download is done.
 

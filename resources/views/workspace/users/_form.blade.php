@@ -32,16 +32,19 @@
     </div>
 
     <div class="space-y-6">
-        <x-ui.card :title="$user->exists ? 'Reset password' : 'Temporary password'">
+        <x-ui.card :title="$user->exists ? 'Reset password' : 'Sign-in details'">
+            @unless ($user->exists)
+                <p class="mb-4 flex gap-2 rounded-lg bg-blue-50 px-3 py-2.5 text-xs leading-relaxed text-slate-700 ring-1 ring-blue-200 ring-inset"><x-ui.icon name="mail" class="mt-0.5 size-4 shrink-0 text-uew-royal" /> We e-mail an invitation with their role, what it allows, where to sign in and a button to choose their own password (valid {{ \App\Services\VerificationService::INVITATION_HOURS }} hours). No password is ever e-mailed.</p>
+            @endunless
             <div class="space-y-4">
-                <x-ui.input name="password" type="password" :label="$user->exists ? 'New password' : 'Password'" :required="! $user->exists" autocomplete="new-password"
-                    :hint="$user->exists ? 'Leave blank to keep the current password. Changing it signs the person out of other devices.' : 'Share it with the person directly. They can change it under My account.'" />
-                <x-ui.input name="password_confirmation" type="password" label="Confirm password" :required="! $user->exists" autocomplete="new-password" />
+                <x-ui.input name="password" type="password" :label="$user->exists ? 'New password' : 'Temporary password (optional)'" :required="false" autocomplete="new-password"
+                    :hint="$user->exists ? 'Leave blank to keep the current password. Changing it signs the person out of other devices.' : 'Optional. Leave blank so only they ever know their password. If you set one, share it in person; they must change it when they first sign in.'" />
+                <x-ui.input name="password_confirmation" type="password" label="Confirm password" :required="false" autocomplete="new-password" />
             </div>
         </x-ui.card>
 
         <div class="flex flex-col gap-2">
-            <x-ui.button type="submit" size="lg" icon="check">{{ $user->exists ? 'Save changes' : 'Create account' }}</x-ui.button>
+            <x-ui.button type="submit" size="lg" icon="check">{{ $user->exists ? 'Save changes' : 'Create account and send invitation' }}</x-ui.button>
             <x-ui.button :href="route('workspace.users.index')" variant="ghost">Cancel</x-ui.button>
         </div>
     </div>

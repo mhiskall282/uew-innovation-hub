@@ -9,11 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Workspace\StoreUserRequest;
 use App\Http\Requests\Workspace\UpdateUserRequest;
 use App\Models\User;
+use App\Services\AccountInvitationService;
 use App\Services\UserService;
+use App\Services\VerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -46,13 +49,24 @@ class UserController extends Controller
         return view('workspace.users.create', ['user' => new User, 'roles' => Role::staff()]);
     }
 
-    public function store(StoreUserRequest $request): RedirectResponse
+    public function store(StoreUserRequest $request, AccountInvitationService $invitations): RedirectResponse
     {
         Gate::authorize('create', User::class);
 
         $user = $this->users->create($request->validated());
+        $typedPassword = filled($request->validated('password'));
 
-        return redirect()->route('workspace.users.index')->with('status', "Account created for {$user->name}. Share the temporary password with them directly.");
+        try {
+            $invitations->send($user, $request->user());
+        } catch (Throwable $e) {
+            // The account exists either way; say so, and how to retry.
+            report($e);
+
+            return redirect()->route('workspace.users.index')->withErrors(['user' => "Account created for {$user->name}, but the invitation e-mail could not be sent. Check the mail settings, then use Send invitation on their row."]);
+        }
+
+        return redirect()->route('workspace.users.index')->with('status', "Account created for {$user->name}. An invitation was sent to {$user->email} with a button to choose a password (valid ".VerificationService::INVITATION_HOURS.' hours).'
+            .($typedPassword ? ' They can also sign in with the password you set and will be asked to change it.' : ''));
     }
 
     public function edit(User $user): View

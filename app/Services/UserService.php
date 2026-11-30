@@ -30,12 +30,13 @@ final class UserService
             'name' => $data['name'],
             'email' => mb_strtolower($data['email']),
             'department' => $data['department'] ?? null,
-            'password' => $data['password'],
+            // No password given: a long random one nobody knows; the invitation sets the real one.
+            'password' => filled($data['password'] ?? null) ? $data['password'] : Str::password(40),
         ]);
         $user->role = Role::from($data['role']);
         $user->is_active = true;
         $user->email_verified_at = now(); // issued by the Hub Director
-        // The Hub Director knows this password, so the new colleague must replace it.
+        // Whoever chose the first password, the new colleague replaces it with their own.
         $user->must_change_password = true;
         $user->save();
 

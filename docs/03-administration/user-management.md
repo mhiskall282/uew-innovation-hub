@@ -14,9 +14,12 @@ Needs `users.manage`. The user routes only carry `can:workspace.access`, and the
 ### Create a staff account
 
 1. Open **Staff accounts** > **New account** (`/workspace/users/create`).
-2. Enter name, e-mail, optional department, role and a password with confirmation.
-3. Save. The system creates the account as **active** and with the **e-mail already verified** (`UserService::create`), so the person can sign in immediately without a verification code.
-4. Share the temporary password with the person directly. The page says so after saving.
+2. Enter name, e-mail, optional department and role. Leave the password blank (recommended) so only the person ever knows theirs.
+3. Click **Create account and send invitation**. The account is **active** with the **e-mail already verified** (`UserService::create`).
+4. The person receives an **Account invitation** e-mail (`AccountInvitationService`): their role, what it lets them do, their sign-in address, where they land and what to set up first, and a **Choose my password** button. The button works once and lasts 72 hours (`VerificationService::INVITATION_HOURS`). No password is ever e-mailed.
+5. At their first sign-in they land on **Account settings** with a welcome message, to add their department and notification choices. Partners land on **Organisation & access**.
+
+If the invitation expired or got lost, open the person's account and click **Send invitation again** (shown until they first sign in; afterwards the same button sends a password reset). Each new invitation cancels the previous one. The wording can be changed under **Email templates** > **Account invitation**.
 
 Details:
 
@@ -24,9 +27,9 @@ Details:
 | --- | --- |
 | E-mail | Required, unique, stored in lower case |
 | Role | One of the five staff roles. `member` is not offered |
-| Password | Required, confirmed. Production: at least 12 characters with upper case, lower case and a number. Other environments: at least 8 (`AppServiceProvider`) |
+| Password | Optional. If you set one it must be confirmed (production: 12+ characters with upper case, lower case and a number; elsewhere 8, `AppServiceProvider`), and the person must change it at first sign-in (`EnsurePasswordIsCurrent`). Share it in person, never by e-mail. |
 
-The audit log records `user.created`. I found no step that forces the new person to change the temporary password at first sign-in. Ask them to do it under **Account settings** at once, or use the reset e-mail described below instead of sharing a password. 
+The audit log records `user.created` and `user.invitation_sent`. If the e-mail could not be sent (for example SMTP is not set up), the account is still created and the page says so; fix the mail settings and use **Send invitation again**.
 
 ### Edit a staff account
 

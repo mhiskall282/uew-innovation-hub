@@ -34,7 +34,7 @@ You need the **Manage partner organisations** permission (Programme Officers and
 
 1. Go to Workspace → **Partners** and open the organisation.
 2. Under **Partner portal accounts**, enter the person's name and e-mail, then click **Invite**.
-3. They receive a password-set e-mail. The list shows when each person last signed in.
+3. They receive an **Account invitation** e-mail: what partner access allows, where to sign in, and a button to choose their own password (works once, valid 72 hours). At their first sign-in they land on **Organisation & access**. The list shows when each person last signed in; use **Resend** if the invitation expired.
 4. Use **Resend invitation** if the e-mail expired, or **Deactivate** to remove access straight away. Deactivating signs them out everywhere.
 
 Every invitation, deactivation and reactivation is recorded in the audit log.
