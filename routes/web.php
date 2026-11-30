@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Auth;
+use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Partner;
 use App\Http\Controllers\Portal;
@@ -114,6 +115,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Personal access tokens for the authenticated API (any account, own tokens only).
         Route::post('/account/tokens', [ApiTokenController::class, 'store'])->middleware('throttle:10,1')->name('account.tokens.store');
         Route::delete('/account/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('account.tokens.destroy');
+
+        // Change my e-mail address (any account): a code goes to the new address first.
+        Route::post('/account/email', [EmailChangeController::class, 'store'])->middleware('throttle:password-codes')->name('account.email');
+        Route::post('/account/email/confirm', [EmailChangeController::class, 'confirm'])->middleware('throttle:10,1')->name('account.email.confirm');
+        Route::delete('/account/email', [EmailChangeController::class, 'destroy'])->name('account.email.cancel');
         Route::get('/notifications/{id}', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
     });
 });
@@ -164,10 +170,8 @@ Route::middleware(['auth', 'active', 'verified.email', 'onboarded', 'not.partner
         Route::get('/profile', [Portal\ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [Portal\ProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [Portal\ProfileController::class, 'password'])->name('profile.password');
-        // Data rights: a copy of my data, change my e-mail (with a code to the new address), erase my account.
+        // Data rights: a copy of my data and erasing my account (e-mail changes are under /account/email).
         Route::get('/profile/export', [Portal\ProfileController::class, 'export'])->middleware('throttle:5,1')->name('profile.export');
-        Route::post('/profile/email', [Portal\ProfileController::class, 'requestEmailChange'])->middleware('throttle:password-codes')->name('profile.email');
-        Route::post('/profile/email/confirm', [Portal\ProfileController::class, 'confirmEmailChange'])->middleware('throttle:10,1')->name('profile.email.confirm');
         Route::delete('/profile', [Portal\ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.destroy');
     });
 });
@@ -267,6 +271,7 @@ Route::prefix('workspace')->middleware(['auth', 'active', 'verified.email', 'can
     Route::middleware('can:reports.view')->group(function () {
         Route::get('/reports', [Workspace\ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/pdf', [Workspace\ReportController::class, 'pdf'])->middleware('throttle:10,1')->name('reports.pdf');
+        Route::get('/reports/export', [Workspace\ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
     });
 
     // Administration

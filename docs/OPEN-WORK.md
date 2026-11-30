@@ -25,7 +25,7 @@ These need an account owner or a decision. Nothing in the code can do them. [SET
 
 | # | Task | Size | Where |
 | --- | --- | --- | --- |
-| 1 | Set the real coverage minimum from the next CI run, raise it as tests are added, and try mutation testing (AmaliTech §9). | Medium | TD-028 |
+| 1 | Raise test coverage from 91.89% towards full (the CI gate is at 91%), and try mutation testing (AmaliTech §9). | Medium | TD-028 |
 | 2 | Browser tests for creating a programme, publishing a post, uploading photos and sending a broadcast. | Medium | [end-to-end-testing](10-testing-and-quality/end-to-end-testing.md) |
 | 3 | An OpenAPI description of API v2, generated from the resource classes. | Medium | [api-overview](06-api-reference/api-overview.md) |
 | 4 | Partner portal: let partners download a project's history as CSV, and add a sponsor view per programme. | Medium | [partner-portal](02-user-guide/feature-guides/partner-portal.md) |

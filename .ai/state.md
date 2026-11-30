@@ -1,13 +1,13 @@
 # Current System State
 
 > **Platform**: UEW Innovation Hub
-> **Last updated**: 2026-11-24
-> **Version**: 1.3.0 (see `changelog.md`)
-> **Live test site**: https://uew-innovation-hub.onrender.com (Render, Docker + PostgreSQL, auto-deploys `main`)
+> **Last updated**: 2026-12-03
+> **Version**: 1.7.0 (see `changelog.md`)
+> **Live test site**: https://uew-innovation-hub.onrender.com (Render, Docker + PostgreSQL, deploys `main` after CI passes; work lands through branches and pull requests)
 
 ## 1. Summary
 
-Laravel 12 / PHP 8.4 / Blade / Tailwind v4 / Alpine.js. One `users` table with roles `super_admin`, `officer`, `reviewer`, `intern`, `viewer` (staff) and `member`. Permission matrix in `app/Enums/Role.php`; every `Permission` case is a Gate.
+Laravel 12 / PHP 8.4 / Blade / Tailwind v4 / Alpine.js. One `users` table with roles `super_admin`, `officer`, `reviewer`, `intern`, `viewer` (staff) `member` and `partner`. Permission groups add permissions on top of a role. Permission matrix in `app/Enums/Role.php`; every `Permission` case is a Gate.
 
 ## 2. Modules
 
@@ -24,8 +24,13 @@ Laravel 12 / PHP 8.4 / Blade / Tailwind v4 / Alpine.js. One `users` table with r
 | Members, broadcasts, CMS pages, templates, SMTP settings | `MemberController`, `BroadcastService`, `PageController`, `EmailTemplates`, `MailSettings` | Live |
 | Portfolio (projects, publications, partners, news) | `ProjectService`, `PublicationService`, `PostService` | Live |
 | Legacy grant applications | `GrantApplicationService` (read/review only) | Live |
-| Reports | `Workspace\ReportController` | Live |
-| Open API v1 | `Api\V1\*` (stats, projects, publications, news, partners, programmes, community) | Live |
+| Reports and exports (PDF, CSV, Excel) | `Workspace\ReportController`, `ReportExportService`, `ReportTables`, `TabularExporter` | Live, 1.7 |
+| Dashboard charts | `MetricsService::activityTrend()`, `components/chart/*` | New in 1.7 |
+| E-mail change for every account | `EmailChangeService`, `EmailChangeController` | New in 1.7 |
+| Partner portal, permission groups, site content editor, System health | `Partner\*`, `PermissionGroup`, `SiteContent`, `SystemHealth` | Live, 1.6 |
+| Data retention | `hub:prune` (daily 02:30) | Live, 1.6 |
+| Open API v1 | `Api\V1\*` (stats, projects, publications, news, partners, programmes, community) | Live, deprecated |
+| API v2 (public + token-authenticated `/me`, deletions feed) | `Api\V2\*`, `ApiTokenService` | Live |
 
 ## 3. Verification
 

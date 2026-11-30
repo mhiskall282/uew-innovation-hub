@@ -140,7 +140,7 @@
         </tr>
         <tr>
             @foreach ($months as $month => $count)
-                <td>{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $month)->format(count($months) > 12 ? 'M y' : 'M') }}</td>
+                <td>{{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->format(count($months) > 12 ? 'M y' : 'M') }}</td>
             @endforeach
         </tr>
     </table>

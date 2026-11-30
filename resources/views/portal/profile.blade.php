@@ -30,23 +30,7 @@
                     <x-ui.button type="submit" icon="lock" class="w-full">Update password</x-ui.button>
                 </form>
             </x-ui.card>
-            <x-ui.card title="E-mail address" id="email">
-                @if ($user->pending_email)
-                    <p class="text-sm text-slate-600">Enter the 6-digit code we sent to <strong class="text-slate-900">{{ $user->pending_email }}</strong>. Until then you keep using {{ $user->email }}.</p>
-                    <form method="POST" action="{{ route('portal.profile.email.confirm') }}" class="mt-4 space-y-4">
-                        @csrf
-                        <x-ui.input name="code" label="Code" required inputmode="numeric" autocomplete="one-time-code" />
-                        <x-ui.button type="submit" icon="check" class="w-full">Confirm new address</x-ui.button>
-                    </form>
-                @else
-                    <form method="POST" action="{{ route('portal.profile.email') }}" class="space-y-4">
-                        @csrf
-                        <x-ui.input name="email" type="email" label="New e-mail address" required autocomplete="email" hint="We send a code to the new address to prove it is yours." />
-                        <x-ui.input name="current_password" type="password" label="Current password" required autocomplete="current-password" />
-                        <x-ui.button type="submit" variant="secondary" icon="mail" class="w-full">Send code</x-ui.button>
-                    </form>
-                @endif
-            </x-ui.card>
+            <x-account.email-change :user="$user" />
             <x-ui.card title="Your data">
                 <p class="text-sm text-slate-600">Download a copy of your profile, applications, messages, reports and badges as a JSON file.</p>
                 <x-ui.button :href="route('portal.profile.export')" variant="secondary" icon="download" class="mt-4 w-full">Download my data</x-ui.button>

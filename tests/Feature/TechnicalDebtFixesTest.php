@@ -210,9 +210,9 @@ class TechnicalDebtFixesTest extends TestCase
         Mail::fake();
         $member = User::factory()->member()->create(['email' => 'old@example.com', 'password' => 'secret-pass-1']);
 
-        $this->actingAs($member)->post(route('portal.profile.email'), ['email' => 'New@Example.com', 'current_password' => 'wrong'])
+        $this->actingAs($member)->post(route('account.email'), ['email' => 'New@Example.com', 'current_password' => 'wrong'])
             ->assertSessionHasErrors('current_password');
-        $this->actingAs($member)->post(route('portal.profile.email'), ['email' => 'New@Example.com', 'current_password' => 'secret-pass-1'])
+        $this->actingAs($member)->post(route('account.email'), ['email' => 'New@Example.com', 'current_password' => 'secret-pass-1'])
             ->assertSessionHasNoErrors();
 
         $code = null;
@@ -223,12 +223,12 @@ class TechnicalDebtFixesTest extends TestCase
         });
         $this->assertSame('old@example.com', $member->fresh()->email, 'unchanged until confirmed');
 
-        $this->actingAs($member)->post(route('portal.profile.email.confirm'), ['code' => '000000'])->assertSessionHasErrors('code');
-        $this->actingAs($member)->post(route('portal.profile.email.confirm'), ['code' => $code])->assertSessionHasNoErrors();
+        $this->actingAs($member)->post(route('account.email.confirm'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->actingAs($member)->post(route('account.email.confirm'), ['code' => $code])->assertSessionHasNoErrors();
 
         $this->assertSame('new@example.com', $member->fresh()->email);
         $this->assertNull($member->fresh()->pending_email);
-        $this->assertDatabaseHas('activity_logs', ['action' => 'member.email_changed']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'auth.email_changed']);
     }
 
     public function test_erasing_an_account_anonymises_it_and_keeps_programme_records(): void

@@ -76,7 +76,7 @@ Accepted applicants submit periodic reports with milestones, challenges, reach a
 **Reports** shows programme outcomes, member growth, affiliations, interests, the most active members, incubation budgets and anonymous inclusion figures (gender, age bands, regions) for funder reporting.
 
 1. Pick a **Period** at the top: last 30 or 90 days, last 12 months, this year, last year, all time, or **Custom range** with your own from and to dates.
-2. Choose **Export PDF**, tick the sections you want (programmes, membership, inclusion, incubation budgets, most active members) and **Download PDF**.
+2. Choose **Export report**, tick the sections you want (programmes, membership, inclusion, incubation budgets, most active members) and click **Download PDF**, **Download Excel (.xlsx)** or **Download CSV**.
 3. The PDF carries the UEW crest, the period, who exported it and when. Each export is recorded in the audit log.
 
 On the Incubation board, **Budget PDF** exports the budget section on its own.

@@ -135,6 +135,7 @@ Step-by-step instructions, costs and limits are in [docs/deployment.md](docs/dep
 The full documentation lives in the **[documentation portal](docs/README.md)**: user and administrator guides, architecture with diagrams, developer guide, API v1/v2 reference, database, security, deployment and operations, testing, troubleshooting, maintenance and product documentation, each with reading paths by role.
 
 - [Owner setup guide: Cloudflare R2, Render and GitHub](docs/SETTINGS.md): dashboard settings no commit can change
+- [Fix the storage warnings with free Cloudflare R2](docs/CLOUDFLARE-R2-SETUP.md): step by step for DOCUMENTS_DISK and GALLERY_DISK
 - [Open work](docs/OPEN-WORK.md): what is left, grouped by who can do it
 - [Branching strategy](docs/05-developer-guide/branching-strategy.md): how changes reach `main`
 

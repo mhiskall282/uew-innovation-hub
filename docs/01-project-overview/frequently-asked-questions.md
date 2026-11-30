@@ -71,7 +71,7 @@ PostgreSQL when hosted, SQLite for local work by default. Tests run on both in C
 Yes, read-only and public at `/api/v1`. There are no API keys, no write endpoints and no webhooks. See [API overview](../06-api-reference/api-overview.md).
 
 **Can I export data?**
-Yes. CSV exports exist for projects, members and a programme's applications. A PDF report is available at `/workspace/reports/pdf`. There is no Excel export.
+Yes. The project portfolio and the Hub report download as CSV, Excel (.xlsx) or PDF; members and a programme's applications download as CSV. See the [exports guide](../02-user-guide/feature-guides/exports-and-email-changes.md).
 
 **Are there scheduled jobs or backups?**
 No scheduler exists in the code. Database backups depend on the hosting plan. See [Backup and recovery](../09-deployment-and-operations/backup-and-recovery.md).

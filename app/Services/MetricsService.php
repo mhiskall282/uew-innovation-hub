@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\ProgramApplication;
 use App\Models\Project;
 use App\Models\Publication;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class MetricsService
 {
-    private const KEYS = ['hub.metrics.public', 'hub.metrics.workspace', 'hub.metrics.years', 'hub.metrics.open_applications'];
+    private const KEYS = ['hub.metrics.public', 'hub.metrics.workspace', 'hub.metrics.years', 'hub.metrics.open_applications', 'hub.metrics.trend'];
 
     /**
      * Public impact figures. Only counts projects marked public.
@@ -155,6 +156,45 @@ final class MetricsService
         return (int) Cache::remember('hub.metrics.open_applications', 60, fn () => ProgramApplication::query()
             ->whereIn('status', ApplicationStatus::open())
             ->count());
+    }
+
+    /**
+     * Month-by-month activity for the dashboard trend chart: applications
+     * submitted, members who joined and projects started, oldest month first.
+     *
+     * @return array{months: list<string>, applications: list<int>, members: list<int>, projects: list<int>}
+     */
+    public function activityTrend(int $months = 12): array
+    {
+        return Cache::remember('hub.metrics.trend', $this->ttl(), function () use ($months) {
+            $from = now()->startOfMonth()->subMonths($months - 1);
+            $keys = collect(range(0, $months - 1))->map(fn (int $i) => $from->copy()->addMonths($i)->format('Y-m'));
+            $count = fn ($query, string $column) => $query->where($column, '>=', $from)
+                ->selectRaw($this->monthOf($column).' as month, COUNT(*) as aggregate')
+                ->groupBy(DB::raw($this->monthOf($column)))
+                ->toBase()->pluck('aggregate', 'month');
+
+            $applications = $count(ProgramApplication::query()->where('status', '!=', ApplicationStatus::Draft->value), 'submitted_at');
+            $members = $count(User::members(), 'created_at');
+            $projects = $count(Project::query(), 'start_date');
+
+            return [
+                'months' => $keys->all(),
+                'applications' => $keys->map(fn ($m) => (int) ($applications[$m] ?? 0))->all(),
+                'members' => $keys->map(fn ($m) => (int) ($members[$m] ?? 0))->all(),
+                'projects' => $keys->map(fn ($m) => (int) ($projects[$m] ?? 0))->all(),
+            ];
+        });
+    }
+
+    /** SQL for "YYYY-MM" of a date column, per database driver. */
+    private function monthOf(string $column): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "strftime('%Y-%m', {$column})",
+            'pgsql' => "to_char({$column}, 'YYYY-MM')",
+            default => "DATE_FORMAT({$column}, '%Y-%m')",
+        };
     }
 
     public function flush(): void

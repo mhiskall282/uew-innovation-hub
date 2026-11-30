@@ -55,7 +55,7 @@ This page describes what people can do on the platform, grouped by who does it. 
 | Enquiries | Read and answer contact messages | Officer, Hub Director |
 | News and gallery | Draft (interns included); publish (officers) | Intern drafts; Officer, Hub Director publish |
 | Pages | Edit About, FAQ and other pages (Markdown, sanitised) | Officer, Hub Director |
-| Projects, partners, publications | Maintain the portfolio; export CSV | View: all staff; manage: Officer, Hub Director; archive or delete projects: Hub Director only |
+| Projects, partners, publications | Maintain the portfolio; export as CSV, Excel or PDF | View: all staff; manage: Officer, Hub Director; archive or delete projects: Hub Director only |
 | Legacy grant applications | Review old-style grant applications | Officer, Reviewer, Hub Director |
 | Reports | Date-range insights and a PDF export | Officer, Reviewer, Hub Director |
 | Staff accounts and roles | Create staff, change roles, reset passwords, view the permission matrix | Hub Director |

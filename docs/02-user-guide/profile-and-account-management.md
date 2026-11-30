@@ -86,7 +86,7 @@ Sign out from the menu under your name. See [Login and authentication](login-and
 
 Staff do not use `/portal/profile`. Staff open **Account settings** (`/workspace/account`) from the left menu, under **You**.
 
-- Edit **Full name** and **Department or office**. The e-mail address is read-only: "Ask the Hub Director to change your e-mail or role."
+- Edit **Full name** and **Department or office**. To change your e-mail address use the **E-mail address** card: a code goes to the new address first (see [exports and e-mail changes](feature-guides/exports-and-email-changes.md#4-change-your-e-mail-address)). Ask the Hub Director to change your role.
 - Switch the e-mail alerts **New programme applications** and **New contact-form enquiries** on or off, then press **Save profile**.
 - Change the password with **Update password**. It needs the current password and signs out your other devices.
 - **Sign out other devices** ends all your other sessions. It asks you to confirm with your password. The list of sessions needs the database session driver.
