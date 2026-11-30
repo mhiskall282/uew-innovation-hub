@@ -3,7 +3,7 @@
     <x-ui.page-header title="Projects" description="Every Hub project, including internal ones that are not shown on the public site.">
         <x-slot:actions>
             @can('reports.export')
-                <x-ui.button :href="route('workspace.projects.export', request()->query())" variant="secondary" icon="download">Export CSV</x-ui.button>
+                <x-ui.export-menu route="workspace.projects.export" :params="request()->query()" label="Export" />
             @endcan
             @can('projects.manage')
                 <x-ui.button :href="route('workspace.projects.create')" icon="plus">New project</x-ui.button>

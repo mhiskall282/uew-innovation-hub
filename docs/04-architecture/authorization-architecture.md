@@ -51,8 +51,8 @@ Generated from `Role::permissions()`. `member` has no permissions, so it has no 
 | `projects.view` | View the project portfolio | yes | yes | yes | yes | yes |
 | `projects.manage` | Create and edit projects | yes | yes |  |  |  |
 | `projects.delete` | Archive or delete projects | yes |  |  |  |  |
-| `reports.export` | Export portfolio data (CSV) | yes | yes | yes |  |  |
-| `reports.view` | View reports and export PDF reports | yes | yes | yes |  |  |
+| `reports.export` | Export portfolio data (CSV, Excel, PDF) | yes | yes | yes |  |  |
+| `reports.view` | View reports and export them (PDF, CSV, Excel) | yes | yes | yes |  |  |
 | `grants.review` | Review legacy grant applications | yes | yes | yes |  |  |
 | `programs.manage` | Create programmes and application forms | yes | yes |  |  |  |
 | `applications.review` | Review applications, message applicants, review progress reports | yes | yes | yes |  |  |

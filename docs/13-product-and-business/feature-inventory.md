@@ -82,7 +82,7 @@ Controllers are in `app/Http/Controllers/<Surface>`: `Site`, `Portal`, `Workspac
 | Projects: view | Workspace | All staff (`projects.view`) | `workspace.projects.index`, `.show` | `Workspace\ProjectController` | Live |
 | Projects: create, edit | Workspace | HD, PO (`projects.manage`) | `workspace.projects.create`, `.store`, `.edit`, `.update` | `Workspace\ProjectController` | Live |
 | Projects: archive or delete | Workspace | HD only (`projects.delete`) | `workspace.projects.destroy` | `Workspace\ProjectController` | Live |
-| Projects: export CSV, report PDF | Workspace | HD, PO, RV (`reports.export`) | `workspace.projects.export`, `workspace.projects.report` | `Workspace\ProjectController` | Live |
+| Projects: export CSV, Excel or PDF; report PDF | Workspace | HD, PO, RV (`reports.export`) | `workspace.projects.export`, `workspace.projects.report` | `Workspace\ProjectController` | Live |
 | Legacy grant applications | Workspace | HD, PO, RV (`grants.review`) | `workspace.grants.index`, `.show`, `.update`, `.proposal` | `Workspace\GrantApplicationController` | Live; review only |
 | Reports and PDF export | Workspace | HD, PO, RV (`reports.view`) | `workspace.reports.index`, `workspace.reports.pdf` | `Workspace\ReportController` | Live; PDF 10 per minute |
 | Staff accounts | Workspace | HD (`users.manage`, via `UserPolicy`) | `workspace.users.index`, `.create`, `.store`, `.edit`, `.update`, `.destroy`, `.toggle`, `.password-reset` | `Workspace\UserController`, `AccountEmailController` | Live |

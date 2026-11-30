@@ -5,6 +5,14 @@
 
 This log records what was documented, updated and verified, newest first. Add an entry whenever a page changes because the code changed.
 
+## 2026-12-03: Exports in three formats, e-mail changes for everyone, dashboard charts (branch `feature/exports-email-change-dashboard`)
+### Added
+- [`CLOUDFLARE-R2-SETUP.md`](CLOUDFLARE-R2-SETUP.md): fix the DOCUMENTS_DISK and GALLERY_DISK warnings with a free Cloudflare R2 bucket, with costs, a local key test and troubleshooting. The dashboard warning now points to it.
+- [Exports and e-mail changes](02-user-guide/feature-guides/exports-and-email-changes.md): portfolio and Hub report as CSV, Excel or PDF; changing and verifying an e-mail address from any account.
+### Updated
+- Permission labels, FAQ, profile guide, staff guide, data flow and feature inventory for the new export formats and self-service e-mail changes.
+- [Technical debt register](12-maintenance/technical-debt-register.md) and [CI/CD pipeline](09-deployment-and-operations/ci-cd-pipeline.md): the coverage gate minimum is 91% (line coverage 91.89%).
+
 ## 2026-12-03: Technical debt cleanup and owner setup guide (branch `chore/td-cleanup-and-setup-guide`)
 
 ### Added

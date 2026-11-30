@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Workspace;
 
+use App\Enums\ExportFormat;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Workspace\ProjectRequest;
@@ -18,7 +19,9 @@ use App\Services\ReportExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProjectController extends Controller
@@ -110,11 +113,13 @@ class ProjectController extends Controller
         return redirect()->route('workspace.projects.index')->with('status', "\"{$project->title}\" was archived.");
     }
 
-    public function export(Request $request, ReportExportService $export): StreamedResponse
+    /** The portfolio as CSV (default), Excel or PDF, with the list's current filters. */
+    public function export(Request $request, ReportExportService $export): Response
     {
         Gate::authorize('export', Project::class);
+        $validated = $request->validate(['format' => ['nullable', Rule::enum(ExportFormat::class)]]);
 
-        return $export->projectsCsv($request->only(self::FILTERS));
+        return $export->projects($request->only(self::FILTERS), ExportFormat::tryFrom($validated['format'] ?? '') ?? ExportFormat::Csv, $request->user());
     }
 
     public function report(Project $project, DocumentStorage $documents): StreamedResponse

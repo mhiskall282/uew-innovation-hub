@@ -160,6 +160,42 @@ class ProjectManagementTest extends TestCase
         $this->assertStringContainsString('TOTAL (1 projects)', $csv);
     }
 
+    public function test_the_portfolio_also_downloads_as_excel_and_pdf(): void
+    {
+        $this->signInAs(Role::Reviewer);
+        Project::factory()->create(['title' => '=HYPERLINK("http://evil")', 'category' => 'STEM', 'grant_amount' => 1500]);
+        Project::factory()->internal()->create(['title' => 'Confidential Pilot', 'category' => 'STEM']);
+
+        $xlsx = $this->get('/workspace/projects/export?format=xlsx&category=STEM');
+        $xlsx->assertOk()->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($xlsx->getFile()->getPathname()) === true);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        // User text is written as a text cell, never as a formula; amounts stay numbers.
+        $this->assertStringNotContainsString('<f>', $sheet);
+        $this->assertStringContainsString('HYPERLINK', $sheet);
+        $this->assertStringContainsString('<v>1500</v>', $sheet);
+
+        $pdf = $this->get('/workspace/projects/export?format=pdf&category=STEM');
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $this->assertStringContainsString('uew-innovation-hub-projects-', (string) $pdf->headers->get('content-disposition'));
+
+        $this->assertSame(['pdf', 'xlsx'], ActivityLog::where('action', 'report.projects_exported')->latest('id')->pluck('properties')->pluck('format')->all());
+        $this->get('/workspace/projects/export?format=exe')->assertSessionHasErrors('format');
+    }
+
+    public function test_the_export_menu_offers_every_format(): void
+    {
+        $this->signInAs(Role::SuperAdmin);
+
+        $this->get('/workspace/projects?category=STEM')->assertOk()
+            ->assertSee(route('workspace.projects.export', ['category' => 'STEM', 'format' => 'xlsx']))
+            ->assertSee(route('workspace.projects.export', ['category' => 'STEM', 'format' => 'pdf']));
+        $this->get('/workspace')->assertOk()->assertSee('Export portfolio')->assertSee('Excel (.xlsx)');
+    }
+
     public function test_index_filters_include_internal_projects_for_staff(): void
     {
         $this->signInAs(Role::Viewer);

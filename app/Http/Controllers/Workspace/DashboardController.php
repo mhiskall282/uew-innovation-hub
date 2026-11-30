@@ -27,6 +27,8 @@ class DashboardController extends Controller
 
         return view('workspace.dashboard', [
             'stats' => $metrics->workspaceStats(),
+            'trend' => $metrics->activityTrend(),
+            'openProgramCount' => Program::open()->count(),
             // Hosting and security settings that need the Hub Director's attention (hub:doctor).
             'configurationRisks' => $user->hasPermission(Permission::SettingsManage) ? DeploymentChecks::problems() : [],
             'openApplicationCount' => $reviewer ? $metrics->openApplicationCount() : 0,

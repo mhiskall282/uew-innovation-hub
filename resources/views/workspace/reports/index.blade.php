@@ -49,16 +49,16 @@
 
             <div class="ml-auto flex items-center gap-2">
                 <span class="hidden font-mono text-[11px] text-slate-500 lg:inline">{{ $range->describe() }}</span>
-                <x-ui.button type="button" size="sm" variant="gold" icon="download" @click="exporting = ! exporting" ::aria-expanded="exporting">Export PDF</x-ui.button>
+                <x-ui.button type="button" size="sm" variant="gold" icon="download" icon-right="chevron-down" @click="exporting = ! exporting" ::aria-expanded="exporting">Export report</x-ui.button>
             </div>
         </form>
 
         {{-- Export options --}}
-        <form method="GET" action="{{ route('workspace.reports.pdf') }}" x-show="exporting" x-cloak x-transition
+        <form method="GET" action="{{ route('workspace.reports.export') }}" x-show="exporting" x-cloak x-transition
               class="mt-3 grid gap-4 rounded-lg border border-amber-200 bg-amber-50/50 p-4 md:grid-cols-[1fr_auto]">
             @foreach ($range->query() as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
             <fieldset>
-                <legend class="text-xs font-bold text-slate-800">Include in the PDF <span class="font-normal text-slate-500">· {{ $range->describe() }}</span></legend>
+                <legend class="text-xs font-bold text-slate-800">Include in the export <span class="font-normal text-slate-500">· {{ $range->describe() }}</span></legend>
                 <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($sections as $key => $label)
                         <label class="flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
@@ -66,10 +66,12 @@
                         </label>
                     @endforeach
                 </div>
-                <p class="mt-2 text-[11px] text-slate-500">The PDF carries the UEW crest, the period, who exported it and when. Demographics appear only as totals. Exports are recorded in the audit log.</p>
+                <p class="mt-2 text-[11px] text-slate-500">The PDF carries the UEW crest, the period, who exported it and when. CSV stacks the tables one after another; Excel puts each table on its own sheet. Demographics appear only as totals. Exports are recorded in the audit log.</p>
             </fieldset>
-            <div class="flex items-end">
-                <x-ui.button type="submit" icon="download" class="w-full md:w-auto">Download PDF</x-ui.button>
+            <div class="flex flex-col justify-end gap-2 sm:flex-row md:flex-col">
+                @foreach ([\App\Enums\ExportFormat::Pdf, \App\Enums\ExportFormat::Xlsx, \App\Enums\ExportFormat::Csv] as $format)
+                    <x-ui.button type="submit" name="format" :value="$format->value" :icon="$format->icon()" :variant="$loop->first ? 'primary' : 'secondary'" class="w-full md:w-44">Download {{ $format->label() }}</x-ui.button>
+                @endforeach
             </div>
         </form>
     </div>
@@ -125,29 +127,24 @@
 
     <div class="grid gap-6 xl:grid-cols-3">
         <x-ui.card title="New members per month" :description="$range->describe()" class="xl:col-span-2">
-            <div class="flex h-52 items-end gap-1.5">
-                @foreach ($months as $month => $count)
-                    <div class="flex min-w-0 flex-1 flex-col items-center gap-1.5" title="{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}: {{ $count }}">
-                        <span class="font-mono text-[10px] font-semibold text-slate-700">{{ $count }}</span>
-                        <div class="w-full rounded-t-md bg-gradient-to-t from-uew-navy to-uew-royal" style="height: {{ max(4, round($count / $maxMonth * 160)) }}px"></div>
-                        <span class="font-mono text-[9px] text-slate-500">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $month)->format(count($months) > 12 ? 'M y' : 'M') }}</span>
-                    </div>
-                @endforeach
-            </div>
+            @php
+                $running = 0;
+                $cumulative = $months->map(function ($n) use (&$running) { return $running += $n; })->values()->all();
+            @endphp
+            <x-chart.area title="New members per month" :labels="$months->keys()->map(fn ($m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->format(count($months) > 12 ? 'M y' : 'M'))->all()" :series="[
+                ['label' => 'New members', 'values' => $months->values()->all(), 'color' => '#3157d5'],
+                ['label' => 'Running total in period', 'values' => $cumulative, 'color' => '#f59e0b'],
+            ]" />
         </x-ui.card>
 
         <x-ui.card title="Who joined" description="Affiliation of new members">
             @if ($affiliations->isEmpty())
                 <p class="text-sm text-slate-500">No completed profiles in this period.</p>
             @else
-                <ul class="space-y-3">
-                    @foreach ($affiliations as $affiliation => $count)
-                        <li>
-                            <div class="mb-1 flex justify-between text-xs"><span class="font-medium text-slate-700">{{ \App\Enums\Affiliation::tryFrom($affiliation)?->label() ?? $affiliation }}</span><span class="font-mono text-slate-500">{{ $count }}</span></div>
-                            <x-ui.progress :value="round($count / $affTotal * 100)" />
-                        </li>
-                    @endforeach
-                </ul>
+                @php $palette = ['#102a72', '#3157d5', '#6d28d9', '#f59e0b', '#059669', '#0891b2', '#db2777', '#94a3b8']; @endphp
+                <x-chart.donut title="New members by affiliation" center-label="members" :size="150" :segments="$affiliations->keys()->values()->map(fn ($a, $i) => [
+                    'label' => \App\Enums\Affiliation::tryFrom($a)?->label() ?? $a, 'value' => $affiliations[$a], 'color' => $palette[$i % count($palette)],
+                ])->all()" />
             @endif
         </x-ui.card>
     </div>
@@ -178,15 +175,10 @@
 
         <x-ui.card title="Inclusion" description="New members, anonymous counts">
             <p class="text-xs font-semibold text-slate-500">Gender</p>
-            <ul class="mt-2 space-y-2">
-                @foreach (Demographics::GENDERS + ['' => 'Not given'] as $key => $label)
-                    @php $n = (int) ($genders[$key] ?? 0); @endphp
-                    <li>
-                        <div class="mb-1 flex justify-between text-xs"><span class="text-slate-700">{{ $label }}</span><span class="font-mono text-slate-500">{{ $n }}</span></div>
-                        <x-ui.progress :value="round($n / $gTotal * 100)" />
-                    </li>
-                @endforeach
-            </ul>
+            @php $genderColors = ['#3157d5', '#db2777', '#6d28d9', '#f59e0b', '#94a3b8']; @endphp
+            <x-chart.donut class="mt-3" title="New members by gender" center-label="members" :size="140" :thickness="18" :segments="collect(Demographics::GENDERS + ['' => 'Not given'])->values()->map(fn ($label, $i) => [
+                'label' => $label, 'value' => (int) ($genders[array_keys(Demographics::GENDERS + ['' => 'Not given'])[$i]] ?? 0), 'color' => $genderColors[$i % count($genderColors)],
+            ])->all()" />
             <p class="mt-5 text-xs font-semibold text-slate-500">Age</p>
             <ul class="mt-2 space-y-2">
                 @foreach ($ageBands as $band => $n)

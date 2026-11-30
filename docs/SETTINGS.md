@@ -25,7 +25,7 @@ You need:
 
 ## 2. Cloudflare R2 (file storage)
 
-Render's free web service has no permanent disk. Anything written to it disappears on the next deploy. R2 is an S3-compatible bucket. The Hub stores report PDFs and gallery photos there, and the app streams them to users after checking permissions, so the bucket stays private.
+Render's free web service has no permanent disk. Anything written to it disappears on the next deploy. A longer walk-through with costs, a local test and troubleshooting is in [CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md). R2 is an S3-compatible bucket. The Hub stores report PDFs and gallery photos there, and the app streams them to users after checking permissions, so the bucket stays private.
 
 ### 2.1 Create the bucket
 

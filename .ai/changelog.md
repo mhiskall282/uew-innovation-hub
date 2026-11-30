@@ -4,6 +4,22 @@ All notable changes to the UEW Innovation Hub Enterprise platform will be docume
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.7.0] - 2026-12-03
+### Added
+- Portfolio export as CSV, Excel (.xlsx, OpenSpout) or branded PDF; Hub report export as PDF, CSV or Excel (one sheet per table). `ExportFormat`, `DataTable`, `TabularExporter`, `ReportTables`. Formula-safe cells.
+- Self-service e-mail change with a code to the new address for members, staff and partners (`EmailChangeService`, `/account/email`); cancel and resend.
+- Dashboard redesign: command bar, trend badges, sparklines, 12-month activity chart, project status donut, impact gauge, grant pipeline (server-rendered SVG `x-chart.*`). Reports page: activity area chart and donuts.
+- docs/CLOUDFLARE-R2-SETUP.md.
+### Fixed
+- Month labels skipped February on the 29th to 31st (`createFromFormat('!Y-m')`), in the dashboard, Reports page and report PDF.
+- API 401/403 keep the token middleware's message; internal projects in /api/v2/me/projects link to the partner portal; slug changes write a `renamed` tombstone; deleting a staff account removes its notifications.
+### Changed
+- Coverage gate minimum 91%. PHPStan baseline empty.
+
+## [1.6.0] - 2026-12-03
+### Added
+- Daily `hub:prune` data retention, coverage gate, docs/SETTINGS.md, `autoDeployTrigger: checksPass`.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added

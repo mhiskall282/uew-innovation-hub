@@ -63,8 +63,8 @@ Every permission has a Gate with the same name, so the same check applies on the
 | Permission | Label shown on the Roles page |
 | --- | --- |
 | `projects.delete` | Archive or delete projects |
-| `reports.export` | Export portfolio data (CSV) |
-| `reports.view` | View reports and export PDF reports |
+| `reports.export` | Export portfolio data (CSV, Excel, PDF) |
+| `reports.view` | View reports and export them (PDF, CSV, Excel) |
 | `applications.review` | Review applications, message applicants, review progress reports |
 | `content.publish` | Publish news and gallery albums |
 | `settings.manage` | Change site settings, e-mail (SMTP) and templates |

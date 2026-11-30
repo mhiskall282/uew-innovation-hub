@@ -38,7 +38,7 @@ The live test site is https://uew-innovation-hub.onrender.com. It runs with demo
 | A security reviewer | [Security overview](08-security/security-overview.md) |
 | A project manager, stakeholder or auditor | [Product overview](13-product-and-business/product-overview.md) |
 | Taking over the project | [Project handover](12-maintenance/project-handover.md) |
-| The repository owner or whoever holds the hosting accounts | [Owner setup guide: Cloudflare R2, Render and GitHub](SETTINGS.md), then [Open work](OPEN-WORK.md) |
+| The repository owner or whoever holds the hosting accounts | [Owner setup guide: Cloudflare R2, Render and GitHub](SETTINGS.md) and [Cloudflare R2 setup](CLOUDFLARE-R2-SETUP.md), then [Open work](OPEN-WORK.md) |
 | A contributor picking up a task | [Open work](OPEN-WORK.md), then [Branching strategy](05-developer-guide/branching-strategy.md) |
 
 ## Recommended reading paths

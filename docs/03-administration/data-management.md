@@ -14,7 +14,7 @@ Code: [`ProjectController`](../../app/Http/Controllers/Workspace/ProjectControll
 | View list, detail, download report PDF | `projects.view` | all staff |
 | Create, edit | `projects.manage` | Hub Director, Programme Officer |
 | Archive (delete) | `projects.delete` | Hub Director |
-| Export CSV | `reports.export` | Hub Director, Programme Officer, Reviewer |
+| Export portfolio (CSV, Excel, PDF) | `reports.export` | Hub Director, Programme Officer, Reviewer |
 
 A project has a title, focus area, status, visibility (public or internal), dates, beneficiary target and reached, grant amount, lead researcher, department, linked partners with a role each, and an optional report PDF. The index filters by search, status, focus area, year and partner.
 

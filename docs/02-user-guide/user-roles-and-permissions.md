@@ -42,8 +42,8 @@ A tick means the role holds the permission. Members hold none, because they do n
 | View the project portfolio | `projects.view` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create and edit projects | `projects.manage` | ✓ | ✓ | | | |
 | Archive or delete projects | `projects.delete` | ✓ | | | | |
-| Export portfolio data (CSV) | `reports.export` | ✓ | ✓ | ✓ | | |
-| View reports and export PDF reports | `reports.view` | ✓ | ✓ | ✓ | | |
+| Export portfolio data (CSV, Excel, PDF) | `reports.export` | ✓ | ✓ | ✓ | | |
+| View reports and export them (PDF, CSV, Excel) | `reports.view` | ✓ | ✓ | ✓ | | |
 | Review legacy grant applications | `grants.review` | ✓ | ✓ | ✓ | | |
 | Create programmes and application forms | `programs.manage` | ✓ | ✓ | | | |
 | Review applications, message applicants, review progress reports | `applications.review` | ✓ | ✓ | ✓ | | |

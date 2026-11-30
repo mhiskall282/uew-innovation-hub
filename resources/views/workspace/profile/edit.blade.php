@@ -1,5 +1,5 @@
 <x-layouts.workspace title="Account settings">
-    <x-ui.page-header title="Account settings" description="Your profile, notifications, password and signed-in devices." />
+    <x-ui.page-header title="Account settings" description="Your profile, e-mail address, notifications, password and signed-in devices." />
 
     <div class="grid gap-6 xl:grid-cols-3">
         <div class="space-y-6 xl:col-span-2">
@@ -10,9 +10,6 @@
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-ui.input name="name" label="Full name" :value="$user->name" required />
                         <x-ui.input name="department" label="Department or office" :value="$user->department" />
-                        <x-ui.field label="E-mail" for="email-ro" class="sm:col-span-2" hint="Ask the Hub Director to change your e-mail or role.">
-                            <input id="email-ro" value="{{ $user->email }}" disabled class="block w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
-                        </x-ui.field>
                     </div>
 
                     @if ($canReceiveGrants || $canReceiveMessages)
@@ -71,6 +68,8 @@
                 <p class="mt-3 text-sm text-slate-600">{{ $user->role->description() }}</p>
                 <p class="mt-4 text-xs text-slate-500">Last sign-in {{ $user->last_login_at?->format('j M Y, H:i') ?? '—' }}</p>
             </x-ui.card>
+
+            <x-account.email-change :user="$user" />
 
             <x-ui.card title="Change password">
                 <form method="POST" action="{{ route('workspace.profile.password') }}" class="space-y-4">

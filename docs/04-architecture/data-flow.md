@@ -152,7 +152,7 @@ The original uploaded photo is never stored. Metadata such as GPS EXIF data is d
 | Projects CSV | `GET /workspace/projects/export` | `reports.export` | `ReportExportService`, chunked stream. Audit action `report.projects_exported`. |
 | Applications CSV | `GET /workspace/programmes/{program}/export` | `applications.review` | `ApplicationService::exportCsv()`, `lazy(500)`, `Cache-Control: no-store`. Audit action `application.exported`. |
 | Members CSV | `GET /workspace/members/export` | `members.manage` | `Workspace\MemberController::export`. Audit action `member.exported`. |
-| Reports PDF | `GET /workspace/reports/pdf` | `reports.view`, throttle 10 per minute | DomPDF from `InsightsService` figures. Audit action `report.exported`. |
+| Reports export | `GET /workspace/reports/export` (`format` is pdf, xlsx or csv; `/workspace/reports/pdf` kept) | `reports.view`, throttle 10 per minute | PDF: DomPDF from `InsightsService` figures. CSV and Excel: `ReportTables` and `TabularExporter`. Audit action `report.exported`. |
 
 CSV cells beginning with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe to block spreadsheet formula injection (`ApplicationService::cell()`, `ReportExportService::cell()`).
 

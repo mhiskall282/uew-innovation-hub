@@ -11,13 +11,10 @@ use App\Http\Requests\Workspace\UpdatePasswordRequest;
 use App\Services\MemberDataService;
 use App\Services\MemberService;
 use App\Services\UserService;
-use App\Services\VerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -56,27 +53,6 @@ class ProfileController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             'Cache-Control' => 'no-store',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    }
-
-    public function requestEmailChange(Request $request, MemberDataService $data): RedirectResponse
-    {
-        $validated = $request->validate([
-            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
-            'current_password' => ['required', 'current_password'],
-        ], [], ['email' => 'new e-mail address']);
-
-        $data->requestEmailChange($request->user(), $validated['email']);
-
-        return back()->with('status', 'We sent a 6-digit code to '.Str::lower($validated['email']).'. Enter it below to finish the change.');
-    }
-
-    public function confirmEmailChange(Request $request, MemberDataService $data, VerificationService $codes): RedirectResponse
-    {
-        $validated = $request->validate(['code' => ['required', 'string', 'max:12']]);
-
-        $data->confirmEmailChange($request->user(), $validated['code'], $codes);
-
-        return back()->with('status', 'Your e-mail address was changed. Use it the next time you sign in.');
     }
 
     /** Irreversible: anonymises the account and signs it out everywhere. */

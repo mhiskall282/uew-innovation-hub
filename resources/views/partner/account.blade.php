@@ -49,10 +49,10 @@
                     @csrf
                     @method('PUT')
                     <x-ui.input name="name" label="Full name" :value="old('name', $user->name)" required />
-                    <p class="text-xs text-slate-500">Signed in as {{ $user->email }}</p>
                     <x-ui.button type="submit" variant="secondary" icon="check" class="w-full">Save name</x-ui.button>
                 </form>
             </x-ui.card>
+            <x-account.email-change :user="$user" />
             <x-ui.card title="Change password">
                 <form method="POST" action="{{ route('partner.account.password') }}" class="space-y-4">
                     @csrf

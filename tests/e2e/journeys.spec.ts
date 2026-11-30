@@ -145,8 +145,12 @@ test.describe('staff', () => {
         await page.getByRole('button', { name: 'Apply' }).click();
         await expect(page).toHaveURL(/range=custom&from=2026-01-01/);
 
-        await page.getByRole('button', { name: 'Export PDF' }).click();
+        await page.getByRole('button', { name: 'Export report' }).click();
         const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()]);
         expect(download.suggestedFilename()).toMatch(/^uew-innovation-hub-report-\d{8}-\d{8}\.pdf$/);
+
+        // The same panel downloads the tables as an Excel workbook.
+        const [workbook] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel (.xlsx)' }).click()]);
+        expect(workbook.suggestedFilename()).toMatch(/^uew-innovation-hub-report-\d{8}-\d{8}\.xlsx$/);
     });
 });

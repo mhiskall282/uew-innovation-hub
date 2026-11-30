@@ -44,10 +44,10 @@ final class DeploymentChecks
             $add('warning', 'MAIL_MAILER', 'E-mail is written to the log, not sent: members never receive codes or decisions.', 'Configure SMTP in Site settings > E-mail, or set MAIL_MAILER=smtp and the MAIL_* variables.');
         }
         if ($ephemeralHost && config('hub.documents_disk') !== 's3') {
-            $add('warning', 'DOCUMENTS_DISK', 'Uploaded documents are stored on the container disk, which this host wipes on every deploy.', 'Set DOCUMENTS_DISK=s3 with an S3-compatible bucket (AWS_* variables).');
+            $add('warning', 'DOCUMENTS_DISK', 'Uploaded documents are stored on the container disk, which this host wipes on every deploy.', 'Set DOCUMENTS_DISK=s3 with an S3-compatible bucket (AWS_* variables). Step by step with free Cloudflare R2: docs/CLOUDFLARE-R2-SETUP.md.');
         }
         if ($ephemeralHost && config('hub.gallery_disk') !== 's3') {
-            $add('warning', 'GALLERY_DISK', 'Gallery photos are stored on the container disk, which this host wipes on every deploy.', 'Set GALLERY_DISK=s3 with an S3-compatible bucket (AWS_* variables).');
+            $add('warning', 'GALLERY_DISK', 'Gallery photos are stored on the container disk, which this host wipes on every deploy.', 'Set GALLERY_DISK=s3 with an S3-compatible bucket (AWS_* variables). Step by step with free Cloudflare R2: docs/CLOUDFLARE-R2-SETUP.md.');
         }
         if ($production && config('queue.default') === 'sync') {
             $add('warning', 'QUEUE_CONNECTION', 'The queue runs inside web requests, so a slow mail server slows every page that sends mail.', 'Set QUEUE_CONNECTION=database (or redis) and run a worker.');

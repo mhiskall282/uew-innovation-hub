@@ -5,22 +5,17 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\ApplicationStatus;
-use App\Mail\TemplatedMail;
 use App\Models\ApplicationMessage;
 use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Models\VerificationCode;
-use App\Support\BestEffort;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
- * A member's rights over their own data: see a copy of it (export), correct
- * their e-mail address (with proof of the new address), and erase the account.
+ * A member's rights over their own data: see a copy of it (export) and erase
+ * the account. Changing the e-mail address is EmailChangeService (any account).
  *
  * Erasure anonymises the person instead of deleting rows, so programme records
  * (submitted applications, decisions, reports, the audit trail) keep their
@@ -29,8 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class MemberDataService
 {
-    public const CHANGE_EMAIL = 'change_email';
-
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DocumentStorage $documents,
@@ -88,77 +81,6 @@ final class MemberDataService
                 ->map(fn ($n) => ['title' => $n->data['title'] ?? null, 'body' => $n->data['body'] ?? null, 'read' => $n->read_at !== null, 'created_at' => $n->created_at?->toIso8601String()])
                 ->all(),
         ];
-    }
-
-    /**
-     * Step 1 of an e-mail change: send a code to the NEW address. The current
-     * address stays in use until the code is confirmed.
-     *
-     * @throws ValidationException
-     */
-    public function requestEmailChange(User $user, string $newEmail): void
-    {
-        $newEmail = Str::lower(trim($newEmail));
-
-        $throttle = "otp:change_email:{$user->id}";
-        if (RateLimiter::tooManyAttempts($throttle, 1)) {
-            throw ValidationException::withMessages(['email' => 'A code was sent recently. Try again in '.RateLimiter::availableIn($throttle).' seconds.']);
-        }
-        RateLimiter::hit($throttle, VerificationService::RESEND_SECONDS);
-
-        DB::transaction(function () use ($user, $newEmail, &$code) {
-            VerificationCode::query()->where('user_id', $user->id)->where('purpose', self::CHANGE_EMAIL)
-                ->whereNull('consumed_at')->update(['consumed_at' => now()]);
-
-            $code = (string) random_int(100000, 999999);
-            $record = new VerificationCode;
-            $record->user_id = $user->id;
-            $record->purpose = self::CHANGE_EMAIL;
-            $record->code_hash = Hash::make($code);
-            $record->expires_at = now()->addMinutes(VerificationService::EXPIRY_MINUTES);
-            $record->save();
-
-            $user->forceFill(['pending_email' => $newEmail])->save();
-        });
-
-        Mail::to($newEmail)->send(new TemplatedMail('verification_code', [
-            'name' => $user->name,
-            'first_name' => $user->firstName(),
-            'code' => $code,
-            'minutes' => VerificationService::EXPIRY_MINUTES,
-        ], route('portal.profile.edit').'#email'));
-
-        $this->audit->record('member.email_change_requested', "{$user->name} asked to change their e-mail address", $user, ['to' => $newEmail], actor: $user);
-    }
-
-    /**
-     * Step 2: the code proves the member controls the new address.
-     *
-     * @throws ValidationException
-     */
-    public function confirmEmailChange(User $user, string $code, VerificationService $codes): void
-    {
-        $newEmail = $user->pending_email;
-        if (! $newEmail) {
-            throw ValidationException::withMessages(['code' => 'There is no e-mail change waiting. Start again.']);
-        }
-
-        $codes->verify($user, self::CHANGE_EMAIL, $code);
-
-        if (User::where('email', $newEmail)->whereKeyNot($user->id)->exists()) {
-            $user->forceFill(['pending_email' => null])->save();
-            throw ValidationException::withMessages(['email' => 'That e-mail address is already used by another account.']);
-        }
-
-        $oldEmail = $user->email;
-        $user->forceFill(['email' => $newEmail, 'pending_email' => null, 'email_verified_at' => now()])->save();
-        $this->audit->record('member.email_changed', "{$user->name} changed their e-mail address", $user, ['from' => $oldEmail, 'to' => $newEmail], actor: $user);
-
-        // Tell the old address, so a hijacked session cannot move the account silently.
-        BestEffort::run('E-mail-change notice to the previous address', fn () => Mail::raw(
-            "Hello {$user->firstName()},\n\nThe e-mail address on your UEW Innovation Hub account was changed to {$newEmail}. If you did not do this, contact ".config('hub.contact_email').' straight away.',
-            fn ($m) => $m->to($oldEmail)->subject('Your UEW Innovation Hub e-mail address was changed'),
-        ), ['user' => $user->id]);
     }
 
     /** Anonymise the account and sign it out everywhere. Irreversible. */

@@ -71,7 +71,7 @@ A service created by hand ignores the Blueprint value. The owner must also set A
 
 1. Checkout, `setup-php@v2` with `coverage: pcov`, download the `build` artifact, `composer install`, prepare the environment.
 2. **Coverage report**: PHPUnit with `--coverage-clover coverage.xml --coverage-filter app`. The summary goes to the job summary.
-3. **Coverage must not drop**: `php scripts/coverage-gate.php coverage.xml`. It fails if line coverage is below the number in `tests/coverage-minimum.txt`. The minimum is 0 today and is to be raised (TD-028).
+3. **Coverage must not drop**: `php scripts/coverage-gate.php coverage.xml`. It fails if line coverage is below the number in `tests/coverage-minimum.txt`. The minimum is 91 (line coverage was 91.89% in December 2026); raise it as coverage grows (TD-028).
 
 ### `assets` (Front-end build)
 
@@ -150,7 +150,7 @@ It only proves that the [`Dockerfile`](../../Dockerfile) builds. It does not sta
 | --- | --- |
 | No deploy step | Deployment is Render's auto-deploy after checks pass. There is no GitHub deployment, release tag or image registry push. |
 | No container smoke test | The image is built but never started in CI. |
-| Coverage minimum is 0 | The gate works, but `tests/coverage-minimum.txt` is still 0 (TD-028). |
+| Coverage below 100% | The gate holds line coverage at 91% or more; full coverage and mutation testing are still to do (TD-028). |
 | Local-only checks | [`scripts/security-scan.ps1`](../../scripts/security-scan.ps1) is not run by CI. |
 | Branch protection not set | Nothing in GitHub yet forces a pull request or a green check before merge. It is an owner action (TD-014): [SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch). |
 
