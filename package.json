@@ -12,7 +12,7 @@
         "test:e2e:chromium": "playwright test --project=chromium"
     },
     "devDependencies": {
-        "@axe-core/playwright": "^4.13.0",
+        "@axe-core/playwright": "^4.14.1",
         "@playwright/test": "^1.65.1",
         "@tailwindcss/vite": "^4.0.0",
         "axios": "^1.11.0",
