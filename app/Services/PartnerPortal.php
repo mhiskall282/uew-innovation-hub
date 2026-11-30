@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ProjectStatus;
 use App\Models\ActivityLog;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Publication;
+use App\Support\Export\DataTable;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -22,6 +25,7 @@ final class PartnerPortal
 
     private const RECENT_PUBLICATIONS = 5;
 
+    /** @return Builder<Project> */
     public function projects(Organization $organization): Builder
     {
         return Project::query()->whereHas('organizations', fn (Builder $q) => $q->whereKey($organization->id));
@@ -72,5 +76,46 @@ final class PartnerPortal
             ->latest('publish_date')
             ->limit(self::RECENT_PUBLICATIONS)
             ->get(['id', 'slug', 'title', 'type', 'publish_date', 'project_id', 'pdf_file_path']);
+    }
+
+    /** @return array<string, int> project count per status label, every status present */
+    public function statusBreakdown(Organization $organization): array
+    {
+        $counts = $this->projects($organization)->toBase()
+            ->selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
+
+        return collect(ProjectStatus::cases())
+            ->mapWithKeys(fn (ProjectStatus $s) => [$s->label() => (int) ($counts[$s->value] ?? 0)])->all();
+    }
+
+    /**
+     * The organisation's projects for a CSV or Excel download: only what the
+     * partner already sees on the project pages, never internal notes or files.
+     */
+    public function exportTable(Organization $organization): DataTable
+    {
+        $rows = (function () use ($organization): Generator {
+            foreach ($this->projects($organization)->with('organizations:id,name')->orderByDesc('start_date')->orderByDesc('id')->lazy(200) as $project) {
+                yield [
+                    $project->title,
+                    $project->category,
+                    $project->status->label(),
+                    $project->organizations->firstWhere('id', $organization->id)?->pivot->role,
+                    $project->start_date?->format('Y-m-d') ?? '',
+                    $project->end_date?->format('Y-m-d') ?? '',
+                    $project->beneficiaries_target,
+                    $project->beneficiaries_reached,
+                    $project->progress,
+                    round((float) $project->grant_amount, 2),
+                    $project->lead_researcher,
+                    $project->updated_at?->format('Y-m-d') ?? '',
+                ];
+            }
+        })();
+
+        return new DataTable('Projects', [
+            'Project', 'Focus area', 'Status', 'Your role', 'Start date', 'End date',
+            'Beneficiaries target', 'Beneficiaries reached', 'Progress %', 'Grant amount (GHS)', 'Lead researcher', 'Last updated',
+        ], $rows);
     }
 }

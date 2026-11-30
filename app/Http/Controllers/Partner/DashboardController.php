@@ -20,6 +20,7 @@ class DashboardController extends Controller
         return view('partner.dashboard', [
             'organization' => $organization,
             'summary' => $portal->summary($organization),
+            'byStatus' => $portal->statusBreakdown($organization),
             'projects' => $portal->projects($organization)->latest('start_date')->limit(self::PROJECTS_SHOWN)->get(),
             'activity' => $portal->recentActivity($organization),
             'publications' => $portal->recentPublications($organization),

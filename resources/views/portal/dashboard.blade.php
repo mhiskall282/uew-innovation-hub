@@ -12,6 +12,30 @@
         </x-ui.stat>
     </div>
 
+    @if ($applications->isNotEmpty())
+        @php
+            $toneHex = ['slate' => '#94a3b8', 'blue' => '#3157d5', 'purple' => '#6d28d9', 'gold' => '#f59e0b', 'green' => '#059669', 'red' => '#dc2626'];
+            $journey = $applications->groupBy(fn ($a) => $a->status->value)
+                ->map(fn ($group) => ['label' => $group->first()->status->label(), 'value' => $group->count(), 'color' => $toneHex[$group->first()->status->tone()] ?? '#94a3b8'])
+                ->values()->all();
+        @endphp
+        <div class="mt-6 grid gap-6 md:grid-cols-2">
+            <x-ui.card title="Where your applications stand" description="Every application you have started">
+                <x-chart.donut title="My applications by status" center-label="applications" :size="140" :thickness="18" :segments="$journey" />
+            </x-ui.card>
+            <x-ui.card title="Profile strength" description="Reviewers see your profile with every application">
+                <x-chart.gauge :value="$user->profileCompleteness()" label="complete" color="#6d28d9" />
+                <p class="mt-3 text-center text-xs text-slate-500">
+                    @if ($user->profileCompleteness() < 100)
+                        <a href="{{ route('portal.profile.edit') }}" class="font-semibold text-uew-royal hover:underline">Complete your profile</a> so programmes can be matched to you.
+                    @else
+                        Your profile is complete.
+                    @endif
+                </p>
+            </x-ui.card>
+        </div>
+    @endif
+
     <div class="mt-8 grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             @if ($drafts->isNotEmpty())

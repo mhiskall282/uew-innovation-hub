@@ -1,4 +1,9 @@
 <x-layouts.partner title="Projects" description="Every project your organisation is linked to, including ones that are not shown on the public website.">
+    @if ($projects->isNotEmpty())
+        <x-slot:actions>
+            <x-ui.export-menu route="partner.projects.export" label="Download" :formats="[\App\Enums\ExportFormat::Xlsx, \App\Enums\ExportFormat::Csv]" />
+        </x-slot:actions>
+    @endif
     @if ($projects->isEmpty())
         <x-ui.card><x-ui.empty title="No projects linked yet" icon="folder">When the Hub links your organisation to a project, it appears here.</x-ui.empty></x-ui.card>
     @else

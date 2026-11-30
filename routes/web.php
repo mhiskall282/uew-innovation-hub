@@ -139,6 +139,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 Route::prefix('partner')->name('partner.')->middleware(['auth', 'active', 'verified.email', 'partner'])->group(function () {
     Route::get('/', Partner\DashboardController::class)->name('dashboard');
     Route::get('/projects', [Partner\ProjectController::class, 'index'])->name('projects.index');
+    Route::get('/projects/export', [Partner\ProjectController::class, 'export'])->middleware('throttle:10,1')->name('projects.export');
     Route::get('/projects/{project}', [Partner\ProjectController::class, 'show'])->name('projects.show');
     Route::get('/projects/{project}/report', [Partner\ProjectController::class, 'report'])->middleware('throttle:30,1')->name('projects.report');
     Route::get('/account', [Partner\AccountController::class, 'edit'])->name('account');

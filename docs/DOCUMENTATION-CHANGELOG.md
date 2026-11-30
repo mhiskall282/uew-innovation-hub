@@ -5,6 +5,11 @@
 
 This log records what was documented, updated and verified, newest first. Add an entry whenever a page changes because the code changed.
 
+## 2026-12-03: Dependency updates and portal dashboards (branch `chore/dependency-updates-and-portal-dashboards`)
+### Updated
+- [Partner portal](02-user-guide/feature-guides/partner-portal.md): dashboard charts and the Excel or CSV project download.
+- [Open work](OPEN-WORK.md): the partner download is done.
+
 ## 2026-12-03: Exports in three formats, e-mail changes for everyone, dashboard charts (branch `feature/exports-email-change-dashboard`)
 ### Added
 - [`CLOUDFLARE-R2-SETUP.md`](CLOUDFLARE-R2-SETUP.md): fix the DOCUMENTS_DISK and GALLERY_DISK warnings with a free Cloudflare R2 bucket, with costs, a local key test and troubleshooting. The dashboard warning now points to it.

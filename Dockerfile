@@ -4,7 +4,7 @@
 # Three stages: front-end assets, PHP dependencies, Apache + PHP 8.4 runtime.
 
 # ---- 1. Front-end assets (Tailwind CSS v4 + Alpine via Vite) -------------------
-FROM node:22-alpine AS assets
+FROM node:26-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

@@ -12,15 +12,12 @@ This page lists the direct dependencies that have newer releases and describes h
 | Package | Manager | Installed | Latest | Type | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `laravel/framework` | Composer | 12.73.0 | 13.44.1 | Major | Constraint is `^12.0`. Read the Laravel 13 upgrade guide first. |
-| `laravel/tinker` | Composer | 2.11.1 | 3.2.0 | Major | Dev tool only. |
 | `phpunit/phpunit` | Composer | 11.5.58 | 13.4.8 | Major | Skips 12. Update the test suite attributes if needed. |
-| `concurrently` | npm | 9.2.5 | 10.0.7 | Major | Used by `composer dev`. |
-| `laravel-vite-plugin` | npm | 2.1.0 | 1.3.0 | Reported lower | `npm outdated` printed a "latest" older than the installed version. |
-| `vite` | npm | 7.3.8 | 6.4.6 | Reported lower | Same oddity. |
+| `vite` and `laravel-vite-plugin` | npm | 7.3.8, 2.1.0 | 8.3.8, 3.2.1 | Major | Dependabot PRs #11 and #12 broke the front-end build. Upgrade both together on a branch and fix the build. |
+| PHP image | Docker | `php:8.4-apache` | `php:8.6-apache` | Minor | PR #6. Needs a full test run on 8.6 and a check of every extension; not done yet. |
 
-> **Requires confirmation:** the npm "latest" values for `vite` and `laravel-vite-plugin` are lower than the installed versions. This looks like a registry or dist-tag quirk. Check `npm view vite dist-tags` before acting. Do not downgrade.
 
-The PHP runtime is `php:8.4-apache` and the asset build uses `node:22-alpine` (see [`Dockerfile`](../../Dockerfile)). `composer.json` allows PHP `^8.2`; `package.json` requires Node `^20.19.0 || >=22.12.0`.
+Updated on 2026-12-03: `laravel/tinker` 3.2, `concurrently` 10, `@axe-core/playwright` 4.14.1, GitHub Actions on Node 24 and the `node:26-alpine` asset stage. The PHP runtime is `php:8.4-apache` and the asset build uses `node:26-alpine` (see [`Dockerfile`](../../Dockerfile)). `composer.json` allows PHP `^8.2`; `package.json` requires Node `^20.19.0 || >=22.12.0`.
 
 ## Update procedure
 
