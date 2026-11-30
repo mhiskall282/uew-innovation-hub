@@ -23,7 +23,7 @@ trait Searchable
             return $query;
         }
 
-        $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+        $operator = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $escaped = '%'.addcslashes($term, '%_\\').'%';
 
         return $query->where(function (Builder $q) use ($columns, $operator, $escaped) {

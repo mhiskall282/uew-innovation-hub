@@ -1,6 +1,6 @@
 # Build and Release Process
 
-> **Audience:** Developers, operators · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Developers, operators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [CI/CD pipeline](ci-cd-pipeline.md), [Docker guide](docker-guide.md), [Rollback procedures](rollback-procedures.md), [Release management](../12-maintenance/release-management.md), [Versioning strategy](../12-maintenance/versioning-strategy.md)
 
 This page explains how source code becomes a running release: the build stages, what runs at container start, and the manual steps around a release. The project has no release tags, no changelog automation and no artifact registry. A release is "a commit on `main` that Render built".
@@ -10,12 +10,12 @@ This page explains how source code becomes a running release: the build stages, 
 | Aspect | Current practice |
 | --- | --- |
 | Source of truth | `main` on https://github.com/mhiskall282/uew-innovation-hub |
-| Release trigger | A push to `main` (Render `autoDeploy: true`) |
+| Release trigger | A commit on `main` whose CI checks pass (Render `autoDeployTrigger: checksPass`) |
 | Artifact | A Docker image built by Render from the `Dockerfile`. It is not published anywhere you can pull from. |
 | Version number | None for the application. The API has its own versions (`v1`, `v2`, `config/api.php`). |
 | Environments | One hosted site (test/demo). No staging. See [Staging deployment](staging-deployment.md). |
 | Release notes | `.ai/changelog.md` and `.ai/state.md` are updated by contributors per `AGENTS.md`. No automated notes. |
-| Commits | Made straight to `main` (open item in the debt register). Pull requests trigger CI but nothing forces their use. |
+| Commits | Short-lived branches and pull requests into `main`. See [Branching strategy](../05-developer-guide/branching-strategy.md). Branch protection that forces this is an owner action (TD-014). |
 
 ## Build stages
 

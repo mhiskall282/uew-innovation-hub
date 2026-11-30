@@ -1,58 +1,53 @@
 # Technical Debt Register
 
-> **Audience:** Developers, maintainers, Hub Director · **Last verified:** 2026-11-30 against commit `d1296b1`
-> **Related:** [maintenance-overview.md](maintenance-overview.md), [refactoring-guidelines.md](refactoring-guidelines.md), [security-maintenance.md](security-maintenance.md), [project-handover.md](project-handover.md)
+> **Audience:** Developers, maintainers, Hub Director · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
+> **Related:** [maintenance-overview.md](maintenance-overview.md), [refactoring-guidelines.md](refactoring-guidelines.md), [security-maintenance.md](security-maintenance.md), [project-handover.md](project-handover.md), [../OPEN-WORK.md](../OPEN-WORK.md)
 
-This is the canonical list of known issues, gaps and debt in the UEW Innovation Hub. Other pages link here instead of repeating items. Each open item was checked against the code on the date above. Items fixed in commit `d1296b1` are kept at the bottom so the history is visible.
+This is the canonical list of known issues, gaps and debt. Other pages link here instead of repeating items. Every open item was checked against the code on the date above. Fixed items stay in the resolved table so the history is visible.
 
-Priority: **High** (fix before launch or data/security risk), **Medium** (fix within a quarter), **Low** (tidy-up).
+Priority: **High** (fix before launch, or a data or security risk), **Medium** (fix within a quarter), **Low** (tidy-up).
 
 ## Open items
 
-| ID | Area | Description | Evidence | Impact | Suggested fix | Priority | Status |
+| ID | Area | Description | Evidence | Impact | Next step | Priority | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TD-001 | Config | `.user.ini` is committed but the image runs Apache with `mod_php` (`php:8.4-apache`), which ignores `.user.ini`. The effective PHP limits come from `docker/php.ini`. The two files disagree on `memory_limit`-style values and mislead readers. | [`.user.ini`](../../.user.ini), [`Dockerfile`](../../Dockerfile), `docker/php.ini` | Someone edits `.user.ini` and nothing changes. | Delete `.user.ini` or document it as unused. Keep `docker/php.ini` as the only source. | Low | Open |
-| TD-002 | Views | Empty view folders: `resources/views/admin`, `dashboard`, `grants`, `organizations`, `posts`, `projects`, `publications` (0 files each). `reports` holds 1 file and `resources/views/components/npontu` is empty. | `Get-ChildItem resources/views` | Clutter, suggests unfinished or removed features. | Confirm no controller renders them, then remove the empty folders. Check the `reports` file separately. | Low | Open |
-| TD-003 | Packaging | `composer.json` still has `"name": "laravel/laravel"` and the skeleton description. | [`composer.json`](../../composer.json) line 3 | Wrong identity in tooling and `composer show`. | Rename to a project vendor/name and update the description. | Low | Open |
-| TD-004 | Config | `bootstrap/app.php` calls `env('TRUSTED_PROXIES')` directly. After `php artisan config:cache`, `env()` outside config files returns null, so the setting is ignored. | [`bootstrap/app.php`](../../bootstrap/app.php) lines 43-45 | Behind a load balancer, client IPs and HTTPS detection can be wrong when config is cached. | Move the value into a config file and read it with `config()`. | Medium | Open |
-| TD-005 | Operations | No scheduled tasks. `routes/console.php` only defines `inspire`. Nothing prunes old audit logs, sessions, failed jobs, notifications or expired password-reset tokens. | [`routes/console.php`](../../routes/console.php) | Tables grow without limit. | Add a scheduler entry and a cron or Render cron job that runs `php artisan schedule:run`. See [data-retention](../07-database/data-retention.md). | Medium | Open |
-| TD-006 | Operations | The queue worker runs inside the web container (`queue:work` started by `docker/entrypoint.sh`, restarted in a loop). | `docker/entrypoint.sh` | Worker and web share memory and CPU. A worker crash loop is hard to see. | Run a separate worker service and set `RUN_QUEUE_WORKER=false` on the web service. | Medium | Open |
-| TD-007 | Data | Models using `SoftDeletes` (`GrantApplication`, `Post`, `Program`, `Project`, `Publication`) have no restore UI in the staff workspace. | `app/Models/`, `routes/web.php` (no restore route) | A mistaken delete needs a database edit to undo. | Add a "Deleted items" view with restore for staff with delete rights, and audit it. | Medium | Open |
-| TD-008 | Security | No forced password change. Demo and reset accounts can keep a known password. `hub:secure-demo-accounts` exists but is manual. | `app/Console/Commands/SecureDemoAccounts.php` | A shared or default password stays valid. | Add a `must_change_password` flag, or set `BLOCK_DEFAULT_PASSWORDS=true` and run `hub:secure-demo-accounts`. | High | Open |
-| TD-009 | Members | Members cannot change their e-mail address, delete their account or export their data. | `routes/web.php` portal routes | Gap against common data-protection expectations. | Add profile e-mail change with re-verification, account deletion and a data export. Needs legal input. | Medium | Open |
-| TD-010 | Applications | Application status transitions are unrestricted. Staff can move any status to any other. | `app/Enums/ApplicationStatus.php`, `app/Services/ApplicationService.php` | Accidental or inconsistent state changes (for example Accepted back to Submitted). | Define an allowed-transition map in the enum and enforce it in the service. | Medium | Open |
-| TD-011 | Applications | A withdrawn application cannot be re-submitted by the member. | `app/Services/ApplicationService.php` | Members must contact staff to re-apply. | Allow re-apply while the programme is open, or document it as intended. | Low | Open |
-| TD-012 | Tooling | `brianium/paratest` is not installed. | `composer.json` | Test suite (194 tests) runs serially. | Add as a dev dependency and run `php artisan test --parallel`. | Low | Open |
-| TD-013 | Tooling | No Dependabot, no static analysis (PHPStan or Larastan) and no coverage report in CI. No `.github/dependabot.yml`. | `.github/workflows/ci.yml` | Updates and type errors are found late. | Add `dependabot.yml`, Larastan and a coverage job. See [dependency-updates.md](dependency-updates.md). | Medium | Open |
-| TD-014 | Process | Commits go straight to `main`, which auto-deploys to Render. No required review or branch protection is documented. | `render.yaml`, `git log` | A bad commit can reach production after CI starts. | Enable branch protection with required CI and pull requests. See [release-management.md](release-management.md). | High | Open |
-| TD-015 | Security | A tester password was committed in git history (commit `87df882`). | `git show 87df882` (do not copy the value) | The credential is public in the repository history. | Make sure the account password was changed (`hub:secure-demo-accounts`). Optionally rewrite history, which needs the owner's approval. | High | Open |
-| TD-016 | Hosting | Render free plan: the disk is ephemeral and the free PostgreSQL database expires. Uploads are lost on redeploy unless `DOCUMENTS_DISK=s3` and `GALLERY_DISK=s3`. | `render.yaml` lines 7, 17, 102 | Data loss and downtime. | Move to a paid database, configure S3-compatible storage, and set backups. | High | Open |
-| TD-017 | API | v2 has no tombstones. `updated_since` sync cannot detect deleted or unpublished records. | `app/Http/Controllers/Api/V2/` | API clients keep stale records. | Add a deletions feed or a `deleted_at` marker, and document it. | Medium | Open |
-| TD-018 | Notifications | Staff messages to applicants are in-app only. No e-mail is sent. | `app/Services/` message service, [application-messages](../02-user-guide/feature-guides/application-messages.md) | Applicants may not see replies. | Queue a notification e-mail with an opt-out. | Medium | Open |
-| TD-019 | Repository | `.user.ini` is the only file in the "ignored by runtime" class that is tracked. `.phpunit.result.cache` and `test-results/` are listed in `.gitignore` and are not tracked (checked with `git ls-files`). | `.gitignore` | None. Recorded so nobody re-checks. | None. | Low | Verified, no action |
-| TD-020 | Code | No `TODO` or `FIXME` comments exist in `app/`, `resources/`, `routes/`, `config/` or `tests/`. The only grep matches were the word "Climate" in a test fixture title. | `Select-String` over those folders | Debt is tracked here, not in comments. | Keep it that way: add an ID here instead of a TODO. | Low | Verified, no action |
+| TD-014 | Process | Render deploys `main` whether or not CI passed, and GitHub does not yet require a pull request. Work now happens on short-lived branches with CI (see [branching-strategy](../05-developer-guide/branching-strategy.md)). | `render.yaml` (`autoDeployTrigger: checksPass`, ignored by services created by hand), GitHub settings | A failing build can still reach the live site if someone pushes to `main` directly. | Owner action: follow [SETTINGS.md](../SETTINGS.md) sections 3.4 and 4.1 (Render "Wait for CI", GitHub branch protection). | High | Repository owner |
+| TD-016 | Hosting | Render's free plan wipes the container disk on every deploy, and the free database expires 30 days after creation. `hub:doctor` and the dashboard warn about both. | `render.yaml`, `app/Support/DeploymentChecks.php` | Uploaded files are lost on each deploy; the database disappears after 30 days. | Owner action: follow [SETTINGS.md](../SETTINGS.md) sections 2 (Cloudflare R2) and 3.5 (database plan and backups). | High | Hub (hosting account) |
+| TD-028 | Tests | The coverage gate exists but its minimum (`tests/coverage-minimum.txt`) is still `0`, and no mutation testing runs. The AmaliTech standard (§9) asks for full coverage with meaningful assertions. | `scripts/coverage-gate.php`, `.github/workflows/ci.yml` | A drop in coverage below the real figure is not caught yet. | Read the line coverage in the next CI summary, write it to `tests/coverage-minimum.txt`, and raise it as tests are added. Try Infection for mutation testing later. | Medium | Developers |
+| TD-019 | Repository | `.phpunit.result.cache` and `test-results/` are git-ignored and not tracked. | `.gitignore` | None. Recorded so nobody checks again. | None. | Low | Verified, no action |
+| TD-020 | Code | No `TODO` or `FIXME` comments exist in the code. Debt is tracked here instead. | Search over `app/`, `resources/`, `routes/` | None. | Keep it that way: add an ID here rather than a TODO. | Low | Verified, no action |
 
-## Resolved in commit d1296b1
+## Resolved
 
-| ID | Area | What was fixed | Evidence |
+| ID | What was fixed | Commit | Evidence |
 | --- | --- | --- | --- |
-| TD-R01 | Broadcasts | New `BroadcastStatus::Failed`. `SendBroadcast::failed()` marks a stuck `sending` broadcast as failed and writes audit action `broadcast.failed`. `tries` is still 1. | `app/Enums/BroadcastStatus.php`, `app/Jobs/SendBroadcast.php` |
-| TD-R02 | Audit | CSV exports are audited: `member.exported`, `report.projects_exported`, `application.exported`. | `MemberController::export`, `ReportExportService::projectsCsv`, `ApplicationService::exportCsv` |
-| TD-R03 | Audit | `AuditLogController::AREAS` lists all 18 prefixes. | `app/Http/Controllers/Workspace/AuditLogController.php` |
-| TD-R04 | Uploads | `docker/php.ini` sets `post_max_size` 110M and `max_file_uploads` 12, so 10 photos of 10 MB fit. | `docker/php.ini` |
-| TD-R05 | Seeding | Duplicate `SEED_PASSWORD` check removed from `DatabaseSeeder`. | `database/seeders/DatabaseSeeder.php` |
-| TD-R06 | UX | Register and reset-password hints state 12+ characters in production, 8+ elsewhere. | `resources/views/auth/` |
-| TD-R07 | Privacy | Onboarding no longer pre-ticks the announcement e-mail checkbox (`marketing_opt_in` is opt-in). | `resources/views/portal/` |
-| TD-R08 | Performance | `Program::scopeWithActiveApplicationsCount()` and `Program::inactiveStatuses()` added. `isFull()` uses the preloaded count. API v1 and v2 lists use it, so there is no per-row `COUNT`. | `app/Models/Program.php` |
-| TD-R09 | Config | `config/hub.php` `search_indexing` comment moved to the right key. The currency symbol is valid UTF-8; the garbled text was a console display issue. | `config/hub.php` |
-| TD-R10 | Tooling | `package.json` has `engines.node` `^20.19.0 \|\| >=22.12.0`. | `package.json` |
-| TD-R11 | Config | `.env.example` now has `GALLERY_DISK` and the API variables. | `.env.example` |
-| TD-R12 | Tests | `tests/Feature/Workspace/OperationalFixesTest.php` added (6 tests). Suite: 194 tests, 1461 assertions, Pint clean. | `tests/Feature/Workspace/OperationalFixesTest.php` |
+| TD-015 | A tester password was committed in `87df882`. It was removed from every commit by rewriting history, the app forces anyone who signs in with it to change it, and it is refused as a new password. | `chore/td-cleanup-and-setup-guide` | `app/Support/CompromisedPasswords.php`, `git log -S` returns nothing |
+| TD-021 | `php artisan hub:prune` runs daily at 02:30. Read notifications go after 180 days; the audit log and deleted records are kept until the Hub sets `RETENTION_AUDIT_LOG_DAYS` and `RETENTION_DELETED_RECORDS_DAYS`. `--dry-run` shows what would go. | `chore/td-cleanup-and-setup-guide` | `app/Console/Commands/PruneRetainedData.php`, `tests/Feature/RetentionTest.php` |
+| TD-022 | The static-analysis baseline is empty (200 findings at the start). Models declare relation generics and `@property` types, so new type errors fail CI. | `chore/td-cleanup-and-setup-guide` | `phpstan-baseline.neon` (`ignoreErrors: []`) |
+| TD-023 | CI fails when line coverage drops below `tests/coverage-minimum.txt`. Raising the minimum is tracked as TD-028. | `chore/td-cleanup-and-setup-guide` | `scripts/coverage-gate.php` |
+| TD-024 | Boolean switch arguments are gone from public service methods (AmaliTech §4.5): `activate()`/`deactivate()`, `notifyApplicant()`, a `BulkDecision` value object, and `saveDraft()`/`submit()`. | `chore/td-cleanup-and-setup-guide` | `app/Services/UserService.php`, `app/Support/BulkDecision.php` |
+| TD-001 | `.user.ini` now documents that the Docker image ignores it, and its limits match `docker/php.ini`. | `6325c27` | `.user.ini` |
+| TD-002 | Empty view folders removed. | `6325c27` | `resources/views/` |
+| TD-003 | `composer.json` is named `uew/innovation-hub` with a real description. | `6325c27` | `composer.json` |
+| TD-004 | Trusted proxies are read from `config/trustedproxy.php`, so they keep working after `config:cache`. | `6325c27` | `config/trustedproxy.php` |
+| TD-005 | A scheduler prunes expired codes, failed jobs, job batches, tombstones, resolved errors and expired tokens, and writes a heartbeat that System health checks. | `6325c27`, `f47930d` | `routes/console.php`, `app/Services/SystemHealth.php` |
+| TD-006 | One image runs as `web`, `worker` or `scheduler` (`CONTAINER_ROLE`), so background work can run in its own service. | `6325c27` | `docker/entrypoint.sh`, `render.yaml` |
+| TD-007 | Workspace > Deleted items restores soft-deleted records. Restoring needs the same permission as deleting, and every restore is audited. | `6325c27` | `app/Http/Controllers/Workspace/RecycleBinController.php` |
+| TD-008 | Staff must replace a password the Hub Director set; leaked and default passwords are refused. | `6325c27` | `app/Http/Middleware/EnsurePasswordIsCurrent.php` |
+| TD-009 | Members can download their data, change their e-mail (with a code sent to the new address) and erase their account. | `6325c27` | `app/Services/MemberDataService.php` |
+| TD-010 | Application decisions follow a state machine; a decision can be reopened but not rewound. | `6325c27` | `app/Enums/ApplicationStatus.php` (`nextStatuses()`) |
+| TD-011 | Members can apply again after withdrawing while the programme is open; XP is awarded once. | `6325c27` | `ProgramApplication::canReapply()` |
+| TD-012 | Parallel tests (`composer test:parallel`, paratest). | `6325c27` | `composer.json` |
+| TD-013 | Larastan static analysis, a coverage job, Dependabot, CODEOWNERS, and PR and issue templates. | `6325c27` | `.github/`, `phpstan.neon` |
+| TD-017 | API v2 has a deletions feed (`/api/v2/deletions`) for records that leave the API. | `6325c27` | `app/Models/Concerns/RecordsApiTombstones.php` |
+| TD-018 | Staff messages to applicants are e-mailed, once per unread conversation. | `6325c27` | `app/Services/ConversationService.php` |
+| TD-025 | Errors that were logged and then ignored are now reported to System health with their cause (AmaliTech §6.1 and §6.3). | `37cb4f0` | `app/Support/BestEffort.php` |
+| TD-026 | Text in page descriptions and confirm dialogs was escaped twice, so quotation marks showed as `&quot;`. | `37cb4f0` | `resources/views/workspace/groups/index.blade.php` |
+| TD-027 | The SQLite file was owned by root in the container, so every write failed with "readonly database". | `6325c27` | `docker/entrypoint.sh` |
+| TD-R01 to TD-R12 | Failed broadcast state, audited CSV exports, full audit filter, upload limits, opt-in by default, password hints, no per-row capacity query and other fixes. | `d1296b1` | See [DOCUMENTATION-CHANGELOG](../DOCUMENTATION-CHANGELOG.md) |
 
 ## How to use this register
 
-1. Add a row with the next free ID when you find a problem. Do not reuse IDs.
-2. Change **Status** to `Resolved in <commit>` and move the row to the resolved table when fixed.
+1. Found a problem? Add a row with the next free ID. Never reuse an ID.
+2. When it is fixed, move the row to **Resolved** with the commit.
 3. Review the register at the start of each quarter. See [maintenance-strategy.md](maintenance-strategy.md).
-
-> **Requires confirmation:** whether `resources/views/reports/` (1 file) is still rendered by a controller, and the exact contents of `docker/php.ini` limits versus `.user.ini` (`.user.ini` sets `upload_max_filesize = 100M`, `post_max_size = 110M`; `docker/php.ini` keeps `upload_max_filesize` at 25M).

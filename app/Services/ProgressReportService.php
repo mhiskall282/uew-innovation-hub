@@ -98,7 +98,7 @@ final class ProgressReportService
         $report->loadMissing('author', 'application.program:id,title,slug');
         $this->notifications->toUser($report->author, new HubNotification(
             title: "Progress report: {$report->status->label()}",
-            body: ($report->application?->program?->title ?? 'Your programme').' · '.$report->period.($report->feedback ? ' · Feedback from the Hub is waiting.' : ''),
+            body: $report->application->program->title.' · '.$report->period.($report->feedback ? ' · Feedback from the Hub is waiting.' : ''),
             url: route('portal.reports.show', $report),
             icon: 'clipboard',
             kind: 'report',
@@ -110,7 +110,7 @@ final class ProgressReportService
     /**
      * Funding versus reported spending for every programme with accepted applicants.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     public function budgetByProgramme(?DateRange $range = null): Collection
     {
@@ -137,12 +137,13 @@ final class ProgressReportService
             ->toBase()
             ->pluck('aggregate', 'program_id');
 
-        return Program::query()
+        /** @var Collection<int, \stdClass> $rows */
+        $rows = Program::query()
             ->whereHas('applications', fn ($q) => $q->where('status', ApplicationStatus::Approved))
             ->withCount(['applications as accepted_count' => fn ($q) => $q->where('status', ApplicationStatus::Approved)])
             ->orderByDesc('id')
             ->get(['id', 'title', 'slug', 'type', 'funding_amount'])
-            ->map(function (Program $program) use ($reports, $reportCounts) {
+            ->map(function (Program $program) use ($reports, $reportCounts): \stdClass {
                 $mine = $reports->filter(fn ($r) => $r->application?->program_id === $program->id);
                 $received = (float) $mine->sum('budget_received');
                 $spent = (float) $mine->sum('budget_spent');
@@ -158,7 +159,10 @@ final class ProgressReportService
                     'reached' => (int) $mine->sum('beneficiaries'),
                     'burn' => $received > 0 ? (int) round($spent / $received * 100) : null,
                 ];
-            });
+            })
+            ->toBase();
+
+        return $rows;
     }
 
     /**

@@ -97,9 +97,9 @@ config/api.php           API versions, deprecation dates, limits
 | Open data API | `Api\VersionsController` (`GET /api`), `Api\V1\*` (9 controllers incl. the abstract `ApiController`), `Api\V2\*` (11 controllers incl. the abstract `ApiController`) | JSON via `Http/Resources/Api/V1` and `Http/Resources/Api/V2` | v1 is frozen, v2 is current. See [Request/response lifecycle](request-response-lifecycle.md#api-request-lifecycle) and [Architectural decisions](architectural-decisions.md#adr-14-api-versioning-by-url-prefix). |
 | Notifications | `NotificationController` | `resources/views/notifications` | Shared by members and staff. |
 
-## Leftover view folders
+## View folders
 
-`resources/views/admin`, `dashboard`, `grants`, `organizations`, `posts`, `projects`, and `publications` are **empty directories** at this commit (0 files each). `reports/` holds one shared partial (`_details.blade.php`, included by a progress-report view); the PDF report view is `workspace/reports/pdf.blade.php`. They are leftovers from the legacy structure and no controller renders them. Active views are in `workspace/`, `portal/`, `site/`, `auth/`, `emails/`, `errors/`, `notifications/`, `pagination/`, `partials/` and `reports/`. Git does not track empty directories, so they exist only in this working copy.
+The empty folders left from the legacy structure (`admin`, `dashboard`, `grants` and others) were removed (TD-002). The view folders are `auth/`, `components/`, `emails/`, `errors/`, `notifications/`, `pagination/`, `partials/`, `partner/`, `portal/`, `reports/`, `site/` and `workspace/`. `reports/` holds one shared partial (`_details.blade.php`, included by a progress-report view); the PDF report view is `workspace/reports/pdf.blade.php`.
 
 ## Differences from older documentation
 

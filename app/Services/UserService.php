@@ -88,26 +88,32 @@ final class UserService
         });
     }
 
-    public function setActive(User $user, bool $active): User
+    public function activate(User $user): User
     {
-        if (! $active) {
-            $this->guardLastAdministrator($user, 'user', 'The only active Hub Director cannot be deactivated.');
-        }
-
-        $user->is_active = $active;
+        $user->is_active = true;
         $user->save();
-
-        if (! $active) {
-            $this->revokeOtherSessions($user);
-        }
-
-        $this->audit->record(
-            $active ? 'user.activated' : 'user.deactivated',
-            ($active ? 'Re-activated' : 'Deactivated')." staff account for {$user->name}",
-            $user,
-        );
+        $this->audit->record('user.activated', "Re-activated staff account for {$user->name}", $user);
 
         return $user;
+    }
+
+    /** Signs the account out everywhere. The only active Hub Director cannot be deactivated. */
+    public function deactivate(User $user): User
+    {
+        $this->guardLastAdministrator($user, 'user', 'The only active Hub Director cannot be deactivated.');
+
+        $user->is_active = false;
+        $user->save();
+        $this->revokeOtherSessions($user);
+        $this->audit->record('user.deactivated', "Deactivated staff account for {$user->name}", $user);
+
+        return $user;
+    }
+
+    /** Flips the account between active and deactivated (the toggle button in the workspace). */
+    public function toggleActive(User $user): User
+    {
+        return $user->is_active ? $this->deactivate($user) : $this->activate($user);
     }
 
     public function changeOwnPassword(User $user, string $password): void
@@ -174,6 +180,7 @@ final class UserService
     {
         $this->guardLastAdministrator($user, 'user', 'The only active Hub Director cannot be deleted.');
         $this->revokeOtherSessions($user);
+        $user->notifications()->delete();
         $user->delete();
         $this->audit->record('user.deleted', "Deleted staff account for {$user->name}", $user);
     }

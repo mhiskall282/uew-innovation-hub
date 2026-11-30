@@ -12,6 +12,7 @@ use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Services\ApplicationService;
 use App\Services\ConversationService;
+use App\Support\BulkDecision;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -100,13 +101,11 @@ class ApplicationController extends Controller
             'status' => ['required', Rule::enum(ApplicationStatus::class)->only(ApplicationStatus::reviewable())],
         ], ['ids.required' => 'Select at least one application.']);
 
-        $count = $this->applications->bulkReview(
-            $program,
+        $count = $this->applications->bulkReview($program, new BulkDecision(
             array_map('intval', $data['ids']),
             ApplicationStatus::from($data['status']),
             $request->boolean('notify'),
-            $request->user(),
-        );
+        ), $request->user());
 
         return back()->with('status', "{$count} application(s) updated.");
     }

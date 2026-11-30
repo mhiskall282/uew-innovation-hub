@@ -54,6 +54,17 @@ return [
     | on top of App\Support\CompromisedPasswords. Accounts that sign in with one
     | must choose a new password. Never put the plain password anywhere.
     */
+    /*
+    | Data retention (days), applied daily by `php artisan hub:prune`.
+    | 0 = keep forever. The audit log and deleted records default to forever:
+    | they are evidence, so the Hub must choose to shorten them.
+    */
+    'retention' => [
+        'read_notifications_days' => (int) env('RETENTION_READ_NOTIFICATIONS_DAYS', 180),
+        'audit_log_days' => (int) env('RETENTION_AUDIT_LOG_DAYS', 0),
+        'deleted_records_days' => (int) env('RETENTION_DELETED_RECORDS_DAYS', 0),
+    ],
+
     'leaked_password_sha256' => array_values(array_filter(array_map('trim', explode(',', (string) env('LEAKED_PASSWORD_SHA256', ''))))),
 
     /*

@@ -21,6 +21,7 @@ final class PartnerAccountService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly VerificationService $codes,
+        private readonly UserService $users,
     ) {}
 
     /** @param  array{name: string, email: string}  $data */
@@ -52,20 +53,19 @@ final class PartnerAccountService
         $this->codes->issue($user, VerificationCode::RESET_PASSWORD);
     }
 
-    public function setActive(User $user, bool $active, User $actor): void
+    public function activate(User $user, User $actor): void
     {
-        $user->is_active = $active;
+        $user->is_active = true;
         $user->save();
+        $this->audit->record('organization.partner_activated', "Re-activated partner account {$user->email}", $user, actor: $actor);
+    }
 
-        if (! $active) {
-            app(UserService::class)->signOutEverywhere($user);
-        }
-
-        $this->audit->record(
-            $active ? 'organization.partner_activated' : 'organization.partner_deactivated',
-            ($active ? 'Re-activated' : 'Deactivated')." partner account {$user->email}",
-            $user,
-            actor: $actor,
-        );
+    /** Removes access straight away: the account is signed out everywhere. */
+    public function deactivate(User $user, User $actor): void
+    {
+        $user->is_active = false;
+        $user->save();
+        $this->users->signOutEverywhere($user);
+        $this->audit->record('organization.partner_deactivated', "Deactivated partner account {$user->email}", $user, actor: $actor);
     }
 }

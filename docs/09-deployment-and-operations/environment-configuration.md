@@ -1,7 +1,7 @@
 # Environment Configuration
 
-> **Audience:** Developers, operators · **Last verified:** 2026-11-30 against commit `d1296b1`
-> **Related:** [Deployment overview](deployment-overview.md), [Production deployment](production-deployment.md), [Secrets management](../08-security/secrets-management.md), [Secure configuration](../08-security/secure-configuration.md), [Rate limiting](../06-api-reference/rate-limiting.md)
+> **Audience:** Developers, operators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
+> **Related:** [Deployment overview](deployment-overview.md), [Production deployment](production-deployment.md), [Owner setup guide](../SETTINGS.md), [Secrets management](../08-security/secrets-management.md), [Secure configuration](../08-security/secure-configuration.md), [Rate limiting](../06-api-reference/rate-limiting.md), [Data retention](../07-database/data-retention.md)
 
 This is the canonical list of environment variables for the Hub. It covers every variable in [`.env.example`](../../.env.example), every Hub-specific `env()` call in `config/*.php` and `bootstrap/app.php`, and the variables read only by [`docker/entrypoint.sh`](../../docker/entrypoint.sh). Secret values are never written here.
 
@@ -80,6 +80,8 @@ Legend. **Secret:** yes means never commit or log it. **Env:** L = local, R = Re
 | `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL` | none | `config/filesystems.php` | R V | no | `AWS_ENDPOINT` is the R2 or S3-compatible URL. |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `false` (`.env.example`: `true`) | `config/filesystems.php` | R V | no | |
 
+To create the Cloudflare R2 bucket and enter these values on Render, follow the [Owner setup guide: Cloudflare R2, Render and GitHub](../SETTINGS.md).
+
 ## 6. Mail
 
 | Variable | Default | Read in | Env | Secret | Notes |
@@ -110,6 +112,12 @@ Administrators can override the mailer, host, port, encryption, username, passwo
 | `SEED_DEMO_DATA` | `false` | R (demo only) | no | When `true`, entrypoint runs `php artisan db:seed --force`. In production the seeder also needs a strong `SEED_PASSWORD`. |
 | `SEED_PASSWORD` | `password` | R (demo only) | **yes** | Password for demo accounts. `hub:secure-demo-accounts` moves accounts using a well-known password to this value on every boot. The default `password` is itself on the weak list. |
 | `BLOCK_DEFAULT_PASSWORDS` | `false` | R | no | `true` rejects sign-in with passwords such as `password`, `secret`, `12345678`, `admin`. Set it once `SEED_PASSWORD` is strong. |
+| `LEAKED_PASSWORD_SHA256` | empty | R | no | Comma-separated SHA-256 hashes (hex) of extra exposed passwords, added to the list built into `app/Support/CompromisedPasswords.php` (`hub.leaked_password_sha256`). The `NotCompromisedPassword` rule refuses them as new passwords. An account that signs in with one must choose a new password (`LoginRequest`). Put only hashes here, never the plain password. |
+| `RETENTION_READ_NOTIFICATIONS_DAYS` | `180` | all | no | `hub.retention.read_notifications_days`. Read notifications older than this are deleted. `0` keeps them forever. |
+| `RETENTION_AUDIT_LOG_DAYS` | `0` (keep forever) | all | no | `hub.retention.audit_log_days`. Audit log entries older than this are deleted. Choose a period with the university before setting it. |
+| `RETENTION_DELETED_RECORDS_DAYS` | `0` (keep forever) | all | no | `hub.retention.deleted_records_days`. Soft-deleted projects, programmes, posts, publications and grant applications older than this are permanently deleted. |
+
+The three `RETENTION_*` periods are applied daily at 02:30 by `php artisan hub:prune` (`app/Console/Commands/PruneRetainedData.php`, scheduled in `routes/console.php`). Run `php artisan hub:prune --dry-run` to see the counts without deleting anything. See [Data retention](../07-database/data-retention.md).
 | `SEARCH_INDEXING` | `false` | R (live only) | no | `false` serves `Disallow: /` in `robots.txt` and adds noindex headers. Set `true` at launch. |
 | `API_DOCS_URL` | GitHub docs URL | all | no | Read in both `config/hub.php` and `config/api.php`, with different default URLs. Setting it fixes both. |
 
@@ -120,9 +128,10 @@ Administrators can override the mailer, host, port, encryption, username, passwo
 | `API_RATE_LIMIT_PER_MINUTE` | `60` | Per client IP, shared by v1 and v2 (`api` limiter in `AppServiceProvider`). |
 | `API_CACHE_SECONDS` | `60` | `Cache-Control: public, max-age, s-maxage` for v2. **v1 ignores it:** `V1\ApiController` uses a hard-coded 60-second constant. |
 | `API_V1_DEPRECATED_AT`, `API_V1_SUNSET_AT` | empty | Set to emit `Deprecation`, `Link rel="deprecation"` and `Sunset` headers on v1 (`ApiVersion` middleware). Sunset at least six months after deprecation. |
-| `API_V2_DEPRECATED_AT`, `API_V2_SUNSET_AT` | empty | Same for v2. Read in `config/api.php` but not listed in `.env.example`. |
+| `API_V2_DEPRECATED_AT`, `API_V2_SUNSET_AT` | empty | Same for v2. |
+| `API_TOMBSTONE_DAYS` | `180` | `api.v2.tombstone_days`. How long `GET /api/v2/deletions` remembers a record that left the public API. `model:prune` deletes older tombstones daily at 02:00. A client offline for longer must resync everything. |
 
-None are secrets. The v2 page sizes (`default_limit` 20, `max_limit` 100) and `current = v2` are fixed in the config file, not in the environment.
+None are secrets. The v2 page sizes (`default_limit` 20, `max_limit` 100) and `current = v2` are fixed in the config file, not in the environment. The authenticated `/api/v2/me` limits (120 requests per minute per token, 20 per minute per IP without a token) are fixed in `AppServiceProvider`.
 
 ## 9. Container-only variables (`docker/entrypoint.sh`)
 
@@ -131,6 +140,8 @@ None are secrets. The v2 page sizes (`default_limit` 20, `max_limit` 100) and `c
 | `PORT` | `8080` (`ENV PORT=8080` in the `Dockerfile`) | Apache `Listen` and `<VirtualHost>` are rewritten to this port. Render injects it. The Docker `HEALTHCHECK` also uses it. |
 | `RUN_MIGRATIONS` | `true` | When not exactly `true`, `php artisan migrate --force` is skipped. |
 | `RUN_QUEUE_WORKER` | `true` | When `true` (and `QUEUE_CONNECTION` is not `sync`), a `queue:work` loop runs as `www-data` inside the container. Set `false` when a separate worker service exists. |
+| `RUN_SCHEDULER` | `true` | When `true`, a `schedule:work` loop runs as `www-data` inside the web container. It runs the jobs in `routes/console.php`, including `hub:prune`. Keep it on exactly one container. Set `false` when a separate scheduler service exists. |
+| `CONTAINER_ROLE` | `web` | `web` runs Apache, plus the in-container worker and scheduler unless they are turned off. `worker` runs only `queue:work`. `scheduler` runs only `schedule:work`. `worker` and `scheduler` skip migrations, seeding and the other boot commands. Any other value stops the container with an error. `render.yaml` has a commented-out worker service that uses it. |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | see section 7 | `ADMIN_EMAIL` triggers `hub:create-admin`. |
 | `SEED_DEMO_DATA` | `false` | See section 7. |
 
@@ -155,6 +166,6 @@ Vercel-only variables in `vercel.json`: `APP_CONFIG_CACHE`, `APP_EVENTS_CACHE`, 
 ## Inconsistencies found
 
 - `.env.example` comment says production values are in `docs/deployment.md`, which is older than this page. `render.yaml` also points to it.
-- `.env.example` lacks `API_V2_DEPRECATED_AT`, `API_V2_SUNSET_AT`, `RUN_MIGRATIONS`, `RUN_QUEUE_WORKER`, `PORT`, `APP_PREVIOUS_KEYS` and `API_DOCS_URL`.
-- `render.yaml` sets none of `GALLERY_DISK`, `SEARCH_INDEXING`, `BLOCK_DEFAULT_PASSWORDS`, `RUN_QUEUE_WORKER`, so the code defaults apply.
+- `.env.example` lacks `APP_PREVIOUS_KEYS` and the three `RETENTION_*` variables. It lists `PORT` and `API_DOCS_URL` only in comments.
+- `render.yaml` sets none of `GALLERY_DISK`, `SEARCH_INDEXING`, `BLOCK_DEFAULT_PASSWORDS`, `RUN_QUEUE_WORKER`, `RUN_SCHEDULER` or the `RETENTION_*` variables, so the code defaults apply.
 - `SEED_PASSWORD` defaults to `password` in `config/hub.php`.

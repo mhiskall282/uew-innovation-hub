@@ -19,7 +19,7 @@ From `package.json` (`devDependencies`, used at build time only): `vite`, `larav
 Points to know:
 
 - `laravel/tinker` is in `require`, not `require-dev`, so it ships in the production image. It is a command-line REPL and is not reachable over HTTP, but it widens what a shell on the server can do. Move it to `require-dev` unless production use is intended. (Not changed; documentation only.)
-- `barryvdh/laravel-dompdf` renders the workspace report PDF (`workspace.reports.pdf`). No `config/dompdf.php` is published, so the package defaults apply (remote resource loading off by default in current releases). The report views contain no user-controlled HTML or remote URLs. **Requires confirmation:** the installed dompdf version in `composer.lock` and its default for `isRemoteEnabled`.
+- `barryvdh/laravel-dompdf` renders the workspace report PDF (`workspace.reports.pdf`). No dompdf config file is published. Each export sets `isRemoteEnabled` and `isPhpEnabled` to `false` explicitly when it renders, so the result does not depend on package defaults. The report views contain no user-controlled HTML or remote URLs.
 - `league/flysystem-aws-s3-v3` is used only when a disk is configured with `s3`.
 
 ## Automated checks that exist
@@ -29,7 +29,7 @@ Points to know:
 | PHP advisories | CI job `security` | `composer audit --locked --no-interaction` | Yes (non-zero exit on advisories) |
 | npm advisories, production deps | CI job `security` | `npm audit --omit=dev --audit-level=high` | Yes, for high and critical |
 | Lockfile install | CI | `composer install`, `npm ci` | Yes if the lock is out of sync |
-| Docker image build | CI job `docker` | `docker/build-push-action` with `push: false` | Yes |
+| Docker image build | CI job `docker` | `docker/build-push-action@v6` with `push: false` | Yes |
 | Code style | CI job `lint` | `vendor/bin/pint --test` | Yes |
 | Local security scan | `scripts/security-scan.ps1` | `powershell -File scripts/security-scan.ps1` | No, report only |
 

@@ -1,13 +1,13 @@
 # Git Workflow
 
-> **Audience:** Developers · **Last verified:** 2026-11-30 against commit `9f3bdee`
+> **Audience:** Developers · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [branching-strategy](branching-strategy.md), [development-workflow](development-workflow.md), `../09-deployment-and-operations/ci-cd-pipeline.md`, `../09-deployment-and-operations/rollback-procedures.md`
 
-What the repository history shows about how changes reach `main`, the commit message style in use, and what to do before you push. Items marked "Recommended, not implemented" are suggestions and are not enforced by the repository.
+How changes reach `main`, the commit message style in use, and what to do before you push. The branch model is in [branching-strategy](branching-strategy.md).
 
-## What the history shows
+## How changes reach main
 
-`git log --oneline` lists 14 commits, all on one branch, `main` (also `origin/main`). There are no merge commits and no other branches on the remote. The history is linear. Two author names appear in it.
+Early history is linear, with commits made straight to `main`. That is no longer the practice. The older commits look like this:
 
 ```text
 9f3bdee Security: remove web-shell string from a test fixture (Defender alert); add repository security scan
@@ -22,15 +22,15 @@ df331f4 CI: audit composer.lock directly; checkout v5
 01e8701 init
 ```
 
-Observed practice:
+Current practice:
 
-- Work is committed directly to `main`.
-- `git push` to `main` triggers CI (`.github/workflows/ci.yml`: `on: push: branches: [main]`, also `pull_request` and `workflow_dispatch`).
-- Render deploys `main` automatically (`autoDeploy: true` in `render.yaml`). `ci.yml` notes that "Wait for CI" or branch protection should be switched on in GitHub so a failing build never ships. Whether that is switched on in the GitHub settings cannot be seen from the repository.
+- Work happens on short-lived branches off `main`: `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, `docs/<topic>`, `release/<version>`, `hotfix/<topic>`.
+- Pushing one of these branches triggers CI. CI also runs on every pull request, on pushes to `main`, on a schedule and on manual dispatch.
+- Open a pull request into `main` and merge it only when CI is green. Use a merge commit or squash. Rebase merging is off.
+- Render deploys a `main` commit only after its CI checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
+- Branch protection on `main` is an owner action, tracked as TD-014. See [SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch).
 
-> **Requires confirmation:** GitHub branch protection and Render's "Wait for CI" setting. Check the repository settings on GitHub and the service settings on Render.
-
-Because a push to `main` can deploy, run the checks in [development-workflow](development-workflow.md) before you push.
+Run the checks in [development-workflow](development-workflow.md) before you push.
 
 ## Commit messages
 
@@ -78,14 +78,12 @@ git status
 | Situation | Safe action |
 | --- | --- |
 | Bad commit not yet pushed | `git commit --amend`, or `git reset --soft HEAD~1` to keep the changes |
-| Bad commit already on `main` | `git revert <sha>` and push the revert (a new commit, history stays intact) |
-| Production broken after a deploy | Revert on `main` (Render redeploys), or redeploy a previous build from the Render dashboard. See `../09-deployment-and-operations/rollback-procedures.md` |
+| Bad commit already on `main` | `git revert <sha>` on a new branch and merge it through a pull request (history stays intact) |
+| Production broken after a deploy | Merge a revert pull request (Render redeploys after CI passes), or redeploy a previous build from the Render dashboard. See `../09-deployment-and-operations/rollback-procedures.md` |
 
-> **Warning:** Do not use `git push --force` on `main`. It can break the deployment history and other people's clones.
+> **Warning:** Never force-push `main`. The one exception was the approved TD-015 history rewrite that removed a leaked tester password. Everyone must re-clone afterwards: [SETTINGS section 4.4](../SETTINGS.md#44-after-the-history-rewrite).
 
-## Recommended, not implemented
+## Still open
 
-- Work on short-lived branches and open pull requests, so CI runs before code reaches `main` (see [branching-strategy](branching-strategy.md)).
-- Turn on GitHub branch protection for `main`: require the CI jobs "Code style", "Tests (sqlite)", "Tests (pgsql)" and "Front-end build" to pass.
-- Add a pull request template. `.ai/templates/pull-request.md` exists and can be copied into `.github/`.
+- Turn on GitHub branch protection for `main` (owner action, TD-014): [SETTINGS section 4.1](../SETTINGS.md#41-protect-the-main-branch).
 - Add a commit message check (for example commitlint) once the team agrees on the prefixes.

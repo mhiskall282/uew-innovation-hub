@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 
 /**
@@ -25,7 +26,7 @@ trait HasUniqueSlug
             $suffix = 2;
 
             $query = fn (string $candidate) => method_exists($model, 'bootSoftDeletes')
-                ? static::withTrashed()->where('slug', $candidate)->exists()
+                ? static::query()->withoutGlobalScope(SoftDeletingScope::class)->where('slug', $candidate)->exists()
                 : static::where('slug', $candidate)->exists();
 
             while ($query($slug)) {

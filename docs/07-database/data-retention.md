@@ -1,26 +1,28 @@
 # Data Retention
 
-> **Audience:** Operators, developers, data protection contacts · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Operators, developers, data protection contacts · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Tables and columns](tables-and-columns.md), [Entity relationships](entity-relationships.md), [Backup and restore](backup-and-restore.md), [Audit and monitoring](../03-administration/audit-and-monitoring.md), [Data protection](../08-security/data-protection.md), [Technical debt register](../12-maintenance/technical-debt-register.md)
 
-This page records what the code keeps, what it deletes, and when. It describes behaviour that exists today. The Hub has **no written retention periods and no scheduled pruning**: `routes/console.php` contains only Laravel's default `inspire` command, and no model uses Laravel's `Prunable` trait. Where a policy is missing, this page says so and marks the gap. It does not invent periods.
+This page records what the code keeps, what it deletes, and when. It describes behaviour that exists today. Pruning is implemented. The scheduler (`routes/console.php`) runs `php artisan hub:prune` daily at 02:30 (see [Daily pruning with `hub:prune`](#daily-pruning-with-hubprune)), and Laravel's `model:prune` runs daily at 02:00 for models that define `prunable()`. Where no period is defined, this page says so and marks the gap. It does not invent periods.
 
 ## Summary
 
 | Data | What happens today | Deleted automatically |
 | --- | --- | --- |
-| Projects, publications, posts, programmes | Soft deleted (`deleted_at`) and kept indefinitely | No |
-| Legacy grant applications | Kept. The model supports soft delete, but no code deletes them. | No |
-| Members and staff accounts | Staff can be hard deleted by the Hub Director. Members cannot be deleted from the interface. | No |
+| Projects, publications, posts, programmes | Soft deleted (`deleted_at`). Kept forever unless `RETENTION_DELETED_RECORDS_DAYS` is set above 0. | Only when a period is set |
+| Legacy grant applications | Kept. The model supports soft delete, and the purge covers soft-deleted rows. | Only when a period is set |
+| Members and staff accounts | Staff can be hard deleted by the Hub Director. Members can erase (anonymise) their own account from the portal profile. | No |
 | Programme applications, messages, progress reports, achievements | Kept while the account exists. Removed by cascade when the account is hard deleted. | No |
-| Verification codes | Expire after 10 minutes, then stay in the table | No |
+| Verification codes | Expire after 10 minutes. Rows expired or consumed for more than a day are pruned. | Yes, by `model:prune` |
 | Sessions | Expire after `SESSION_LIFETIME` minutes (default 120), swept by Laravel | Yes, by Laravel's session garbage collection |
-| Notifications | Kept, marked read | No |
-| Audit log (`activity_logs`) | Append-only, kept indefinitely | No |
-| Failed jobs | Kept until someone removes them | No |
+| Notifications | Read notifications are removed after `RETENTION_READ_NOTIFICATIONS_DAYS` (default 180). Unread ones are kept. | Yes, by `hub:prune` |
+| Audit log (`activity_logs`) | Append-only. Kept forever unless `RETENTION_AUDIT_LOG_DAYS` is set above 0. | Only when a period is set |
+| Failed jobs | Removed after 30 days (720 hours) | Yes, by `queue:prune-failed` |
 | Gallery photo files | Deleted from the disk when the photo or album is deleted | On delete only |
 | Uploaded documents | Deleted on replace or "remove". Kept when the record is soft deleted. | On replace only |
 | Cache and rate-limit counters | Expire by time | Yes (expired entries are removed when read) |
+| API tombstones and API tokens | Tombstones are removed after `API_TOMBSTONE_DAYS` (default 180). Expired tokens are removed 30 days after expiry. | Yes, by `model:prune` |
+| Resolved error events | Removed 90 days after they were last seen | Yes, by `model:prune` |
 
 ## Soft deletes
 
@@ -28,16 +30,16 @@ Five models use `SoftDeletes`: `Project`, `Publication`, `Post`, `Program` and `
 
 | Model | Delete action | Side effects | Restore in the interface |
 | --- | --- | --- | --- |
-| `Project` | `ProjectService::delete` writes `project.deleted` ("Archived project") | The report file is kept "so the record can be restored" (comment in the service). Partner links stay. | None |
-| `Publication` | `PublicationService::delete` writes `publication.deleted` | The PDF stays on the documents disk. | None |
-| `Post` | `PostService::delete` | Slug stays reserved. | None |
-| `Program` | `ProgramService::delete` writes `program.deleted` | Applications, badges, albums and broadcasts keep pointing at it. Relations use `withTrashed()` so titles still show. | None |
-| `GrantApplication` | No code path soft deletes it | Kept for review history. | None |
+| `Project` | `ProjectService::delete` writes `project.deleted` ("Archived project") | The report file is kept "so the record can be restored" (comment in the service). Partner links stay. | Deleted items |
+| `Publication` | `PublicationService::delete` writes `publication.deleted` | The PDF stays on the documents disk. | Deleted items |
+| `Post` | `PostService::delete` | Slug stays reserved. | Deleted items |
+| `Program` | `ProgramService::delete` writes `program.deleted` | Applications, badges, albums and broadcasts keep pointing at it. Relations use `withTrashed()` so titles still show. | Deleted items |
+| `GrantApplication` | No code path soft deletes it | Kept for review history. | Deleted items |
 
 What this means in practice:
 
-- **There is no restore function.** No controller, command or service calls `restore()`. A soft-deleted row can only be brought back with a database update (`UPDATE ... SET deleted_at = NULL`) or in `php artisan tinker`. > **Requires confirmation:** whether the Hub wants a restore screen. The `FlushesMetrics` trait already handles the `restored` event, so the models are ready for one.
-- **Soft-deleted rows are never purged.** Nothing calls `forceDelete()`. The data stays until someone removes it by hand.
+- **Restore is in the workspace.** The Deleted items screen (`/workspace/deleted-items`, `RecycleBinController`) lists soft-deleted records the user may delete and restores them. Every restore is audited. The page needs the `recycle-bin.view` permission.
+- **Purging is off by default.** When `RETENTION_DELETED_RECORDS_DAYS` is above 0, `hub:prune` permanently removes soft-deleted records older than that many days.
 - **Slugs of soft-deleted rows stay reserved.** `HasUniqueSlug` includes trashed rows in its check, so a new item with the same title gets `-2`.
 - **Foreign key cascades do not fire.** `ON DELETE CASCADE` on `program_applications.program_id` runs only when the programme row is physically deleted.
 - **Hidden from the public.** Soft-deleted projects and posts disappear from the website, sitemap and API because Eloquent excludes them. Direct links to their documents return 404 for the same reason.
@@ -58,9 +60,9 @@ These actions remove rows permanently.
 | Gallery photo | `GalleryService::deletePhoto` | Deletes both image files from the disk first, then the row. Writes `album.photo_deleted`. |
 | Gallery album | `GalleryService::delete` | Deletes every photo file, then the folder `albums/<id>`, then the rows (photos cascade). Writes `album.deleted`. |
 
-Members have no delete action. `UserPolicy::deactivate` and `delete` require that the target `isStaff()`. A Hub Director can deactivate staff accounts, but a member account can only be left as is, or unsubscribed from announcements (`MemberService::unsubscribe` sets `marketing_opt_in` to `0`).
+Staff have no delete action for members. `UserPolicy::deactivate` and `delete` require that the target `isStaff()`. Staff can unsubscribe a member from announcements (`MemberService::unsubscribe` sets `marketing_opt_in` to `0`). A member can erase their own account (see [Personal data and requests from individuals](#personal-data-and-requests-from-individuals)).
 
-## Short-lived records that are never cleaned up
+## Short-lived records
 
 ### Verification codes
 
@@ -72,9 +74,9 @@ Members have no delete action. `UserPolicy::deactivate` and `delete` require tha
 | A new code is requested | Earlier unused codes for the same user and purpose get `consumed_at = now()`. A request is throttled to one per 60 seconds. |
 | Correct code or valid link | `consumed_at` is set. A link is checked inside a row lock and works once. |
 | Five wrong guesses (`MAX_ATTEMPTS`) | `consumed_at` is set, the code is burned. |
-| Expired | `expires_at` is in the past. The row is ignored but not removed. |
+| Expired | `expires_at` is in the past. The row is ignored until `model:prune` removes it. |
 
-No job deletes expired or consumed codes. The table grows with every sign-up, e-mail verification and password reset. The rows hold only a hash, a purpose and timestamps, and they are removed when the user is deleted. **Gap:** no pruning of rows older than a few days. Recommended, not implemented: a scheduled `DELETE` of rows where `expires_at` is older than 7 days.
+`VerificationCode::prunable()` selects rows that expired, or were consumed, more than one day ago. The daily `model:prune` run (02:00) deletes them. The rows hold only a hash, a purpose and timestamps, and they are also removed when the user is deleted.
 
 ### Sessions
 
@@ -85,11 +87,11 @@ No job deletes expired or consumed codes. The table grows with every sign-up, e-
 
 ### Notifications
 
-`notifications` rows are created for members (badges, application and report updates). They are marked read with `read_at` and never deleted. There is no foreign key, so deleting a user leaves their notifications behind. **Gap:** no pruning of read notifications and no cleanup for deleted users.
+`notifications` rows are created for members (badges, application and report updates). They are marked read with `read_at`. `hub:prune` deletes read notifications older than `RETENTION_READ_NOTIFICATIONS_DAYS` days (default 180). Unread notifications are kept. Member erasure deletes the member's notifications. There is no foreign key, so hard deleting a staff account leaves its notifications behind. **Gap:** no cleanup when a staff account is deleted.
 
 ### Failed jobs
 
-`failed_jobs` keeps every failed queue job with its serialised payload and exception text. `SendBroadcast` has `$tries = 1`, so a failed broadcast fails once, sets the broadcast to `failed` and writes `broadcast.failed` to the audit log. Queued e-mail jobs are retried up to 3 times by the worker started in `docker/entrypoint.sh` (`--tries=3`). Failed rows stay until someone removes them with Laravel's `php artisan queue:flush` or `php artisan queue:forget <uuid>`, or retries them with `php artisan queue:retry`. `php artisan queue:prune-failed --hours=<n>` also exists in Laravel but is not scheduled. The payload can contain recipient e-mail addresses and the e-mail text. **Gap:** no retention period for `failed_jobs`.
+`failed_jobs` keeps every failed queue job with its serialised payload and exception text. `SendBroadcast` has `$tries = 1`, so a failed broadcast fails once, sets the broadcast to `failed` and writes `broadcast.failed` to the audit log. Queued e-mail jobs are retried up to 3 times by the worker started in `docker/entrypoint.sh` (`--tries=3`). The scheduler runs `queue:prune-failed --hours=720` daily at 02:15, so failed rows are removed after 30 days. Finished job batches are pruned after 168 hours (`queue:prune-batches`, 02:20). Until then the payload can contain recipient e-mail addresses and the e-mail text. Use `php artisan queue:retry` to retry a failed job sooner.
 
 ### Cache and rate limiting
 
@@ -100,12 +102,12 @@ No job deletes expired or consumed codes. The table grows with every sign-up, e-
 `activity_logs` is the audit trail ([audit-and-monitoring.md](../03-administration/audit-and-monitoring.md)).
 
 - It is **append-only by convention**. `AuditLogger::record` is the only writer. No code updates or deletes rows, and the database does not stop someone with direct access from doing so.
-- It is **never pruned**. There is no retention period.
+- It is **not pruned by default**. `RETENTION_AUDIT_LOG_DAYS` is `0` (keep forever). When it is set above 0, `hub:prune` deletes entries older than that many days. Pruning the log is a policy decision, so the Hub must choose it.
 - It outlives its actors and subjects. `user_id` is set to `NULL` when an account is deleted, and `subject_type` and `subject_id` have no foreign key. The `description` text keeps the person's name or e-mail address, for example "Deleted staff account for Jane Doe" or "Incorrect reset_password code for jane@example.com". So deleting a user does not remove their name from the log.
 - It stores IP addresses (`ip_address`) and, in `properties`, field-level changes. Passwords and remember tokens are recorded as `changed`, never as values.
 - It is backed up with the database and is deleted only when the database is.
 
-**Gap:** the privacy notice says records are kept "for the period required by university policy" but no period is defined in code or documentation, and there is no procedure for removing a person's name from audit entries.
+**Gap:** the privacy notice says records are kept "for the period required by university policy". The code default keeps the audit log forever until the Hub sets `RETENTION_AUDIT_LOG_DAYS`. There is no procedure for removing a person's name from audit entries.
 
 ## Files outside the database
 
@@ -128,23 +130,43 @@ What the code provides today:
 | --- | --- |
 | Member edits their profile | Yes (portal profile page). |
 | Member unsubscribes from announcements | Yes (signed link and preference). |
-| Member exports their own data | No. |
-| Member deletes their own account | No. |
+| Member exports their own data | Yes. `GET /profile/export` in the portal returns a JSON file (`MemberDataService::export`). |
+| Member deletes their own account | Yes. `DELETE /profile` needs the current password and the word `DELETE`. `MemberDataService::erase` anonymises the account instead of deleting rows. It deletes draft applications and their uploads, notifications and one-time codes, and keeps submitted applications and the audit trail. |
 | Staff delete a member account | No. The policy allows deleting staff only. |
 | Staff anonymise a member | No. |
 
-Deleting a member at their request therefore needs a manual database change, and that change cascades to their applications, messages, reports and badges but not to the files, notifications or audit entries described above. > **Requires confirmation:** the Hub's procedure for erasure requests under the Data Protection Act, 2012 (Act 843), and who approves them.
+Older audit entries keep the person's name in their `description` text after erasure. > **Requires confirmation:** the Hub's procedure for erasure requests under the Data Protection Act, 2012 (Act 843) from people who cannot use the self-service delete, and who approves them.
+
+## Daily pruning with `hub:prune`
+
+`php artisan hub:prune` (`app/Console/Commands/PruneRetainedData.php`) applies the periods in `config/hub.php` under `retention`. The scheduler runs it daily at 02:30. A period of `0` means keep forever.
+
+| Data | Variable | Default | Rule |
+| --- | --- | --- | --- |
+| Read notifications | `RETENTION_READ_NOTIFICATIONS_DAYS` | `180` | Deletes notifications with `read_at` older than the period. Unread ones stay. |
+| Audit log | `RETENTION_AUDIT_LOG_DAYS` | `0` (keep forever) | Deletes `activity_logs` rows older than the period. |
+| Deleted records | `RETENTION_DELETED_RECORDS_DAYS` | `0` (keep forever) | Force deletes soft-deleted projects, programmes, posts, publications and grant applications whose `deleted_at` is older than the period. |
+
+- `php artisan hub:prune --dry-run` prints how many rows each rule would remove and deletes nothing.
+- When it removes anything, the command writes a `settings.data_pruned` entry to the audit log with the counts.
+- The audit log and deleted records default to forever because they are evidence. The Hub must choose a shorter period by setting the variable. See [Environment configuration](../09-deployment-and-operations/environment-configuration.md).
+- The scheduler starts in the web container unless `RUN_SCHEDULER=false`. It can also run as a separate `CONTAINER_ROLE=scheduler` service.
+
+Other scheduled cleanup (`routes/console.php`):
+
+| Time | Command | Removes |
+| --- | --- | --- |
+| 02:00 | `model:prune` | Verification codes expired or consumed more than 1 day ago, API tombstones older than `API_TOMBSTONE_DAYS`, API tokens expired more than 30 days ago, resolved error events not seen for 90 days |
+| 02:15 | `queue:prune-failed --hours=720` | Failed jobs older than 30 days |
+| 02:20 | `queue:prune-batches --hours=168` | Finished job batches older than 7 days |
+| 02:30 | `hub:prune` | See the table above |
 
 ## Gaps and recommendations
 
 | Gap | Impact | Recommended, not implemented |
 | --- | --- | --- |
-| No scheduler, so nothing runs periodically | Every cleanup below needs one | Add scheduled commands in `routes/console.php` and run `php artisan schedule:work` or a cron entry for `php artisan schedule:run`. The container has no cron. |
-| `verification_codes` never pruned | Slow growth | Delete rows expired for more than 7 days. |
-| `failed_jobs` never pruned | Holds e-mail addresses and text indefinitely | Schedule `queue:prune-failed`. |
-| `notifications` never pruned, none cascaded on user delete | Slow growth, orphan rows | Delete read notifications after a set period and when a user is deleted. |
-| `activity_logs` kept forever | Names and IPs kept without a limit | Decide a period with the university and archive or purge older rows. |
-| Soft-deleted rows kept forever, no restore screen | Data cannot be recovered without database access, and cannot be purged | Add a trash view with restore and purge for the five models. |
+| Audit log and deleted records default to forever | Names and IPs kept without a limit | Decide the periods with the university, then set `RETENTION_AUDIT_LOG_DAYS` and `RETENTION_DELETED_RECORDS_DAYS`. |
+| Notifications are not removed when a staff account is hard deleted | Orphan rows until the read-notification period passes (unread ones stay) | Delete a user's notifications with the user. Member erasure already deletes them. |
 | Orphaned application files after cascades | Files outlive their records | A job to compare files with `program_applications.answers` and delete the rest. |
-| No member erasure or export | Manual work for rights requests | Add self-service export and a staff-approved erasure workflow. |
+| No procedure for removing a person's name from audit entries | Erasure requests cannot reach the log | Write one with the data protection contact. |
 | Free Render PostgreSQL expires after 30 days | Total data loss without a dump | See [backup-and-restore.md](backup-and-restore.md). |

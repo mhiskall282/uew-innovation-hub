@@ -1,9 +1,26 @@
 # Documentation Changelog
 
-> **Audience:** Maintainers · **Last verified:** 2026-11-30
+> **Audience:** Maintainers · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Documentation portal](README.md), [Coverage matrix](DOCUMENTATION-COVERAGE.md), [Final report](DOCUMENTATION-FINAL-REPORT.md)
 
 This log records what was documented, updated and verified, newest first. Add an entry whenever a page changes because the code changed.
+
+## 2026-12-03: Technical debt cleanup and owner setup guide (branch `chore/td-cleanup-and-setup-guide`)
+
+### Added
+
+- [`SETTINGS.md`](SETTINGS.md): owner setup guide for Cloudflare R2, Render and GitHub, the settings that live in hosting dashboards and that no commit can change.
+- [`OPEN-WORK.md`](OPEN-WORK.md): what is left, grouped by who can do it (owner decisions, development work, good first issues).
+
+### Updated
+
+- [Branching strategy](05-developer-guide/branching-strategy.md): rewritten for short-lived branches and pull requests into `main`.
+- Deployment and CI pages ([CI/CD pipeline](09-deployment-and-operations/ci-cd-pipeline.md), [Production deployment](09-deployment-and-operations/production-deployment.md) and related pages): `render.yaml` now deploys `main` only after CI passes (`autoDeployTrigger: checksPass`), and CI has a coverage gate (`scripts/coverage-gate.php`) that fails when line coverage drops below `tests/coverage-minimum.txt`.
+- [Technical debt register](12-maintenance/technical-debt-register.md): TD-015, TD-021, TD-022, TD-023 and TD-024 resolved, TD-028 added.
+- [Environment configuration](09-deployment-and-operations/environment-configuration.md): `RETENTION_READ_NOTIFICATIONS_DAYS`, `RETENTION_AUDIT_LOG_DAYS`, `RETENTION_DELETED_RECORDS_DAYS`, `LEAKED_PASSWORD_SHA256`, `API_TOMBSTONE_DAYS`, `RUN_SCHEDULER` and `CONTAINER_ROLE` added, with a link to the owner setup guide for R2 and Render.
+- [Data retention](07-database/data-retention.md): pruning is implemented. `hub:prune` runs daily at 02:30 with the `RETENTION_*` periods, and `model:prune`, `queue:prune-failed` and `queue:prune-batches` clean up codes, tombstones, tokens, error events and failed jobs. Restore through Deleted items and member self-service export and erasure are recorded.
+- API reference ([Authentication](06-api-reference/authentication.md), [Endpoints](06-api-reference/endpoints.md), [Examples](06-api-reference/request-response-examples.md)): personal access tokens (`uewh_` prefix, SHA-256 hashes in `api_tokens`, abilities per role), the four `/api/v2/me` routes, the public `/api/v2/deletions` feed, and invalid cursors now returning `422`. Route count 28 to 33.
+- Root `README.md`, `docs/README.md` and `CONTRIBUTING.md`: links to the owner setup guide, open work and branching strategy. README feature list updated for the partner portal, permission groups, website content editor, System health, live notification bell, API tokens and daily pruning. Stale test count removed.
 
 ## 2026-11-30: Full documentation exercise
 

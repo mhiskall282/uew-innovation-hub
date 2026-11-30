@@ -29,6 +29,7 @@ class AlbumPhoto extends Model
         ];
     }
 
+    /** @return BelongsTo<Album, $this> */
     public function album(): BelongsTo
     {
         return $this->belongsTo(Album::class);
@@ -70,6 +71,6 @@ class AlbumPhoto extends Model
 
     public function altText(): string
     {
-        return $this->caption ?: 'Photo from '.($this->album?->title ?? 'a UEW Innovation Hub event');
+        return $this->caption ?: 'Photo from '.$this->album->title;
     }
 }

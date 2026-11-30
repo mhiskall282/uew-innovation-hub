@@ -1,9 +1,9 @@
 # API endpoints
 
-> **Audience:** Developers, integrators · **Last verified:** 2026-11-30 against commit `d1296b1`
-> **Related:** [API overview](api-overview.md), [Request and response examples](request-response-examples.md), [Error codes](error-codes.md), [Rate limiting](rate-limiting.md), the output of `php artisan route:list`
+> **Audience:** Developers, integrators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
+> **Related:** [API overview](api-overview.md), [Authentication](authentication.md), [Request and response examples](request-response-examples.md), [Error codes](error-codes.md), [Rate limiting](rate-limiting.md), the output of `php artisan route:list`
 
-Reference for the 28 API routes: 1 version index, 12 under `v1` and 15 under `v2`. All are `GET` (also answer `HEAD`), need no authentication, and use the shared `throttle:api` limiter. Field lists come from the `toArray()` methods of the resource classes.
+Reference for the 33 API routes: 1 version index, 12 under `v1` and 20 under `v2`. All are `GET` (also answer `HEAD`) and use the shared `throttle:api` limiter. All except the four `/api/v2/me` routes need no authentication. The `/me` routes need a personal access token (see [authentication.md](authentication.md)). Field lists come from the `toArray()` methods of the resource classes.
 
 Base URL: `https://uew-innovation-hub.onrender.com`. Route names are shown so you can find them in `php artisan route:list --path=api`.
 
@@ -11,7 +11,7 @@ Base URL: `https://uew-innovation-hub.onrender.com`. Route names are shown so yo
 
 - Optional query parameters carry the exact Laravel validation rules from the controller.
 - "Hidden record" means the record exists but is not public. The API returns `404`, not `403`.
-- Status codes on every endpoint: `200`, `304` (matching `If-None-Match`), `405` (wrong method), `429` (rate limit), `500`. Lists and filtered endpoints can also return `422`. Detail endpoints can return `404`.
+- Status codes on every endpoint: `200`, `304` (matching `If-None-Match`), `405` (wrong method), `429` (rate limit), `500`. Lists and filtered endpoints can also return `422`. Detail endpoints can return `404`. The `/api/v2/me` routes can also return `401` and `403`.
 - Dates are `YYYY-MM-DD`. Timestamps are ISO 8601. In `v1` they use `toIso8601String()`, in `v2` the `ATOM` format. Both include an offset such as `+00:00`.
 
 ## Version index
@@ -137,7 +137,7 @@ Every v2 list accepts these parameters, validated by `ApiController::validateLis
 | Parameter | Rule | Notes |
 | --- | --- | --- |
 | `limit` | `nullable`, `integer`, `between:1,100` | Default 20 (`config('api.v2.default_limit')`). |
-| `cursor` | `nullable`, `string`, `max:512` | Use `meta.next_cursor`. A bad value gives the first page. |
+| `cursor` | `nullable`, `string`, `max:512` | Use `meta.next_cursor`. A value that does not decode returns `422` with `details.cursor` ("The cursor is invalid. Use meta.next_cursor from a previous response."). |
 | `sort` | `nullable`, `string`, `in:` endpoint whitelist | Default is the first key of the whitelist. |
 | `updated_since` | `nullable`, `date` | Returns records with `updated_at >= value`. Parsed with `Carbon::parse`. URL-encode `+` in offsets as `%2B`. |
 | `include` | `nullable`, `string`, `max:200` | Comma list. Enforced on `/projects` only (allowed: `partners`). |
@@ -146,11 +146,11 @@ Default sort whitelist: `-id` (newest id first, the default) and `id`. News adds
 
 List `meta`: `per_page`, `has_more`, `next_cursor`, `prev_cursor`. List `links`: `self` (full request URL), `next`, `prev` (`null` when absent).
 
-Every record has `updated_at` and `links.self` (except partners, which have no `links`, and community members).
+Every record has `updated_at` and `links.self` (except partners and deletions, which have no `links`, and community members).
 
 ## GET /api/v2 (`api.v2.index`)
 
-Discovery. `data`: `name`, `version` (`"v2"`), `documentation`, `endpoints` (URLs for `stats`, `reference`, `projects`, `publications`, `news`, `partners`, `programmes`, `albums`, `community`), `conventions` (`pagination`, `sync`, `ids`, `money`, `caching`, as strings). Codes: 200, 304.
+Discovery. `data`: `name`, `version` (`"v2"`), `documentation`, `endpoints` (URLs for `stats`, `reference`, `projects`, `publications`, `news`, `partners`, `programmes`, `albums`, `community`, `deletions`), `conventions` (`pagination`, `sync`, `ids`, `money`, `caching`, as strings). The `/me` routes are not listed. Codes: 200, 304.
 
 ## GET /api/v2/stats (`api.v2.stats`)
 
@@ -266,8 +266,72 @@ Members who opted in to the leaderboard, ordered by XP then id.
 
 `cursor`, `sort`, `updated_since` and `include` are ignored. `data` is an array. There is no `meta` or `links`. Item fields: `rank`, `name`, `affiliation`, `xp`, `level`, `badges` (`[{ type, title, awarded_on }]`), `links.html`. Codes: 200, 304, 422.
 
+## GET /api/v2/deletions (`api.v2.deletions`)
+
+Records that left the public API, so a client that syncs with `updated_since` can remove them too. Public, no token needed. Source: `DeletionController` and the `api_tombstones` table.
+
+A tombstone is written by the `RecordsApiTombstones` trait when a record the v2 API exposes is deleted (soft or hard, reason `deleted`) stops being visible (reason `unpublished`), or keeps its visibility but gets a new slug (reason `renamed`, with the old slug as `id`):
+
+| `resource` | Model | `id` | Becomes `unpublished` when |
+| --- | --- | --- | --- |
+| `projects` | `Project` | slug | `is_public` is turned off |
+| `publications` | `Publication` | slug | never (always visible until deleted) |
+| `news` | `Post` | slug | `published_at` is cleared or moved into the future |
+| `partners` | `Organization` | numeric id as a string | never (always visible until deleted) |
+| `programmes` | `Program` | slug | status leaves `published` or `closed` |
+| `albums` | `Album` | slug | `is_published` is turned off |
+
+| Parameter | Rule |
+| --- | --- |
+| `resource` | `nullable`, `in:projects,publications,news,partners,programmes,albums` |
+| shared | `limit`, `cursor`, `sort` (`id`, the default, oldest first; or `-id`), `updated_since`, `include` (no values allowed) |
+
+Item fields: `resource`, `id` (the id the record had in the API), `reason` (`deleted`, `unpublished` or `renamed`), `occurred_at`, `updated_at`. No `links`. Codes: 200, 304, 422.
+
+Points to know:
+
+- Sync pattern: fetch each list with `updated_since`, then fetch `/deletions?updated_since=` with the same time and remove the listed ids.
+- A record that becomes visible again gets no "undelete" entry. Its `updated_at` changes, so the next `updated_since` list returns it.
+- Tombstones are kept for `API_TOMBSTONE_DAYS` days (default 180, `config('api.v2.tombstone_days')`). `model:prune` removes older rows daily at 02:00. A client that was offline for longer must do a full resync.
+- Only Eloquent model events write tombstones. A bulk query-builder update or delete does not.
+
+---
+
+# Authenticated endpoints (`/api/v2/me`)
+
+The token owner's own data. Every route needs `Authorization: Bearer uewh_...` with the ability shown, and uses the `api-token` limiter (120 per minute per token) as well as `throttle:api`. Responses carry `Cache-Control: private, no-store`. Missing or invalid token: `401 unauthenticated`. Token without the ability: `403 forbidden`. See [authentication.md](authentication.md).
+
+| Method and path | Route name | Ability | Who gets data |
+| --- | --- | --- | --- |
+| `GET /api/v2/me` | `api.v2.me.profile` | `profile:read` | Any account |
+| `GET /api/v2/me/notifications` | `api.v2.me.notifications` | `notifications:read` | Any account |
+| `GET /api/v2/me/applications` | `api.v2.me.applications` | `applications:read` | Members. Others get `404`. |
+| `GET /api/v2/me/projects` | `api.v2.me.projects` | `projects:read` | Partners linked to an organisation. Others get `404`. |
+
+## GET /api/v2/me (`api.v2.me.profile`)
+
+`data`: `id` (string), `name`, `email`, `account_type` (the role value, for example `member`, `partner` or `officer`), `organization` (organisation name for partners, otherwise `null`), `token` (`{ name, abilities, expires_at }`). No parameters. Codes: 200, 304, 401, 403.
+
+## GET /api/v2/me/notifications (`api.v2.me.notifications`)
+
+The owner's 50 most recent in-app notifications, newest first. Not paginated, no parameters. `data[]`: `id` (UUID), `title`, `body`, `read` (boolean), `created_at`. `meta.unread`: count of all unread notifications. Codes: 200, 304, 401, 403.
+
+## GET /api/v2/me/applications (`api.v2.me.applications`)
+
+The member's 50 most recent programme applications (highest id first), including drafts. Not paginated, no parameters. `data[]`: `reference`, `programme` (`{ id, title }`, id is the slug), `status` (`ApplicationStatus` value), `status_label`, `submitted_at`, `decided_at`, `decision_message`. Codes: 200, 304, 401, 403, 404.
+
+## GET /api/v2/me/projects (`api.v2.me.projects`)
+
+Every project linked to the partner's organisation, including internal ones (`is_public = false`). Cursor-paginated like other v2 lists.
+
+| Parameter | Rule |
+| --- | --- |
+| shared | `limit`, `cursor`, `sort` (`-id`, the default, or `id`), `updated_since`, `include` (no values allowed) |
+
+Item fields: the same as `/api/v2/projects`, always with `partners`. For an internal project, `links.self`, `links.html` and `report_url` point at public routes that return `404`. Codes: 200, 304, 401, 403, 404, 422.
+
 ---
 
 ## Data never returned
 
-Contact e-mails of partners, member e-mail and phone, demographic data, application forms and applicant counts by status, internal project fields (creator, legacy id, visibility flag, stored file paths), drafts, scheduled posts, hidden projects, unpublished albums. See [authentication.md](authentication.md).
+The public endpoints never return: contact e-mails of partners, member e-mail and phone, demographic data, application forms and applicant counts by status, internal project fields (creator, legacy id, visibility flag, stored file paths), drafts, scheduled posts, hidden projects, unpublished albums. The `/me` routes return only the token owner's own e-mail, notifications, applications, and (for partners) the organisation's internal projects. See [authentication.md](authentication.md).

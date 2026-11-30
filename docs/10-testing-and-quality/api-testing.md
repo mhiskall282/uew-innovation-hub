@@ -129,7 +129,7 @@ curl -s -H 'If-None-Match: <etag from the previous call>' -o /dev/null -w '%{htt
 
 v1 is declared unchanged (its contract), and the only additive change is the ETag and 304. Today `PublicApiTest` checks selected keys, so a renamed or extra key can pass. Recommended tests:
 
-1. **Exact key snapshot.** For each v1 endpoint, store the expected JSON (with ids and dates replaced by fixed factory values) under `tests/Fixtures/api-v1/` and compare with `assertExactJson`. A fixture change then needs a deliberate commit. Use only synthetic data in fixtures.
+1. **Exact key snapshot.** For each v1 endpoint, store the expected JSON (with ids and dates replaced by fixed factory values) in a new fixtures folder (for example tests/Fixtures/api-v1) and compare with `assertExactJson`. A fixture change then needs a deliberate commit. Use only synthetic data in fixtures.
 2. **Route inventory.** Assert that the names and URIs of the 12 v1 routes (`index`, `stats`, `projects.index`, `projects.show`, `publications.index`, `publications.show`, `news.index`, `news.show`, `partners.index`, `programmes.index`, `programmes.show`, `community`) match a fixed list, so a removed route fails the build.
 3. **Error envelope.** Assert 404, 422 and 429 bodies for v1 use `success:false`.
 4. **Header contract.** Assert `API-Version: v1`, `X-RateLimit-Limit`, `Cache-Control` and ETag behaviour on every v1 endpoint, not only `projects`.

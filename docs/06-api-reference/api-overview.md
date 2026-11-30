@@ -92,9 +92,9 @@ Clients should log a warning when they see `Deprecation` or `Sunset`.
 
 Limits of these conventions, verified against the code:
 
-- `v2` has no tombstones. A record that is deleted or unpublished simply stops appearing, and `updated_since` cannot report that. Clients must do an occasional full resync to drop removed records.
+- `v2` reports removed records through `GET /api/v2/deletions` (reasons `deleted`, `unpublished` and `renamed`). Tombstones are kept for `API_TOMBSTONE_DAYS` (default 180); a client offline for longer must do a full resync. See [endpoints](endpoints.md).
 - `updated_since` is inclusive (`>=`), so the record at the boundary comes back again. Deduplicate by `id`.
-- An invalid or tampered `cursor` is not rejected. Laravel treats it as no cursor and returns the first page. Treat `next_cursor` as opaque and only reuse values the server gave you.
+- An invalid or tampered `cursor` is rejected with `422`. Treat `next_cursor` as opaque and only reuse values the server gave you.
 - `include` is validated only on `/projects`. On other lists `?include=x` is ignored without an error.
 - `/community` and `/reference` are not paginated and ignore `cursor`, `sort` and `updated_since`.
 - The `/stats` body contains `meta.generated_at` (the current time, to the second), so its ETag changes on almost every request and a `304` is unlikely there.
@@ -188,7 +188,7 @@ Fields that did not change: project `title`, `summary`, `focus_area`, `status`, 
 4. Parse money as decimal strings. Do not convert to float for arithmetic.
 5. Read errors from `error.code`.
 6. After the first full sync, switch to `updated_since` and send `If-None-Match`.
-7. Plan an occasional full resync, because `v2` has no tombstones.
+7. Read `/api/v2/deletions?since=` after each sync, and do a full resync if the client was offline longer than `API_TOMBSTONE_DAYS`.
 
 ## Behaviour common to both versions
 

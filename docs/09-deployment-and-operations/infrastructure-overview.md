@@ -1,6 +1,6 @@
 # Infrastructure Overview
 
-> **Audience:** Developers, operators · **Last verified:** 2026-11-30 against commit `d1296b1`
+> **Audience:** Developers, operators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
 > **Related:** [Deployment overview](deployment-overview.md), [Docker guide](docker-guide.md), [Scaling considerations](scaling-considerations.md), [System architecture](../04-architecture/system-architecture.md), [Integration architecture](../04-architecture/integration-architecture.md)
 
 This page lists the infrastructure the Hub uses today, what each piece stores, and what is missing. The hosted site is a single Render web service with one PostgreSQL database. Everything else (object storage, SMTP, monitoring) is optional or not provisioned by the repository.
@@ -16,13 +16,13 @@ flowchart LR
     W -->|"SMTP"| M["Mail server"]
     W --- Q["queue:work loop (same container)"]
     Q --> DB
-    GH["GitHub repository (main)"] -->|"autoDeploy"| LB
+    GH["GitHub repository (main)"] -->|"deploy after CI passes"| LB
     GH --> CI["GitHub Actions"]
 ```
 
 | Component | Provided by | Defined in | Notes |
 | --- | --- | --- | --- |
-| Web service | Render, `runtime: docker`, `plan: free` | [`render.yaml`](../../render.yaml) | Name `uew-innovation-hub`, health check `/up`, `autoDeploy: true` |
+| Web service | Render, `runtime: docker`, `plan: free` | [`render.yaml`](../../render.yaml) | Name `uew-innovation-hub`, health check `/up`, `autoDeployTrigger: checksPass` |
 | Database | Render PostgreSQL, `plan: free` | `render.yaml` `databases` block | Name `uew-innovation-hub-db`, database `uew_innovation_hub`, user `uew_hub`. Connection string injected as `DB_URL`. |
 | Application runtime | `php:8.4-apache` image | [`Dockerfile`](../../Dockerfile) | Apache plus `mod_php`. One process tree per container. |
 | Queue | `jobs` table in the same database | `config/queue.php` (`QUEUE_CONNECTION=database`) | Worker runs inside the web container. |

@@ -71,7 +71,7 @@ final class FormSchema
             $options = [];
             if (in_array($type, self::WITH_OPTIONS, true)) {
                 $raw = is_array($field['options'] ?? null) ? $field['options'] : preg_split('/\r\n|\r|\n/', (string) ($field['options'] ?? ''));
-                $options = array_values(array_unique(array_filter(array_map(fn ($o) => Str::limit(trim((string) $o), 120, ''), $raw), 'strlen')));
+                $options = array_values(array_unique(array_filter(array_map(fn ($o) => Str::limit(trim((string) $o), 120, ''), $raw), fn (string $option) => $option !== '')));
                 if ($options === []) {
                     continue; // a choice field with no choices is unusable
                 }
@@ -114,10 +114,10 @@ final class FormSchema
 
             if ($field['type'] === 'file') {
                 $hasFile = ! empty($existing[$key]);
-                $rules["files.{$key}"] = array_filter([
+                $rules["files.{$key}"] = [
                     $required && ! $hasFile ? 'required' : 'nullable',
                     'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.config('hub.max_upload_kb'),
-                ]);
+                ];
 
                 continue;
             }

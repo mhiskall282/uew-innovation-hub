@@ -2,14 +2,16 @@
 #
 # Every push and pull request runs code style, the asset build, a Blade
 # compile check and the full test suite on SQLite and on PostgreSQL (the
-# production database). Render deploys main automatically (autoDeploy in
-# render.yaml) once this workflow is green; enable "Wait for CI" / branch
-# protection on main in GitHub so a failing build never ships.
+# production database). Render deploys a main commit only after this workflow
+# passes (autoDeployTrigger: checksPass in render.yaml, plus Auto-Deploy set to
+# "After CI Checks Pass" in the Render dashboard; see docs/SETTINGS.md).
 name: CI
 
 on:
+  # main deploys to Render. Work branches run the same checks before they are
+  # merged (see docs/05-developer-guide/branching-strategy.md).
   push:
-    branches: [main]
+    branches: [main, 'feature/**', 'fix/**', 'chore/**', 'docs/**', 'release/**', 'hotfix/**']
   pull_request:
   workflow_dispatch:
   # Weekly run so newly published advisories are caught even without a push.
@@ -75,8 +77,11 @@ jobs:
           php artisan key:generate
       - name: Coverage report
         run: |
-          php vendor/bin/phpunit --no-progress --coverage-text --only-summary-for-coverage-text --coverage-filter app | tee coverage.txt
+          php vendor/bin/phpunit --no-progress --coverage-text --only-summary-for-coverage-text --coverage-clover coverage.xml --coverage-filter app | tee coverage.txt
           { echo '### Test coverage (app/)'; echo '```'; grep -E 'Classes|Methods|Lines' coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # Ratchet: fails if line coverage drops below tests/coverage-minimum.txt.
+      - name: Coverage must not drop
+        run: php scripts/coverage-gate.php coverage.xml
 
   assets:
     name: Front-end build

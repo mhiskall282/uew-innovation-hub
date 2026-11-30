@@ -75,7 +75,7 @@ class UserController extends Controller
     {
         Gate::authorize('deactivate', $user);
 
-        $this->users->setActive($user, ! $user->is_active);
+        $this->users->toggleActive($user);
 
         return back()->with('status', $user->is_active ? "{$user->name} can sign in again." : "{$user->name} has been deactivated and signed out.");
     }

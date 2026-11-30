@@ -67,7 +67,7 @@ Defined in `.github/workflows/ci.yml`. Triggers: push to `main`, any pull reques
 | Tests (`tests`, matrix `sqlite` and `pgsql`) | Installs PHP with `pdo_sqlite, pdo_pgsql, intl, gd, zip`, `composer install`, copies `.env.example` to `.env`, `php artisan key:generate`. On `pgsql`: `migrate --force`, `migrate:rollback --step=1 --force`, `migrate --force`, `db:seed --force`. Both: compile Blade (`php artisan view:cache`, `php -l` on each compiled file, `php artisan view:clear`), then `php vendor/bin/phpunit --no-progress` | `assets` |
 | Browser tests (`e2e`) | `composer install`, `npm ci`, `npx playwright install --with-deps chromium firefox webkit`, `npx playwright test` | `assets` |
 | Dependency audit (`security`) | `composer audit --locked --no-interaction`, `npm audit --omit=dev --audit-level=high` | |
-| Docker image builds (`docker`) | `docker/build-push-action` with `push: false` | `lint`, `tests` |
+| Docker image builds (`docker`) | `docker/build-push-action@v6` with `push: false` | `lint`, `tests` |
 
 A new dependency with a known vulnerability fails the "Dependency audit" job. See [dependency-management](dependency-management.md).
 

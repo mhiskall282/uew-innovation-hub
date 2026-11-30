@@ -18,7 +18,7 @@ return new class extends Migration
             $table->id();
             $table->string('resource', 30);      // projects, news, programmes, ...
             $table->string('resource_id', 255);  // the public API id (slug or numeric id)
-            $table->string('reason', 20);        // deleted | unpublished
+            $table->string('reason', 20);        // deleted | unpublished | renamed
             $table->timestamps();
 
             $table->index('updated_at');

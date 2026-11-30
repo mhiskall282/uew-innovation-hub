@@ -284,6 +284,13 @@ class TechnicalDebtFixesTest extends TestCase
         $this->getJson('/api/v2/deletions?updated_since='.urlencode(now()->addMinute()->toIso8601String()))->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v2/deletions?resource=users')->assertStatus(422);
 
+        // A new slug is a new API id, so the old one is reported.
+        $renamed = Project::factory()->create(['slug' => 'old-slug']);
+        $renamed->forceFill(['slug' => 'new-slug'])->save();
+        $renamed->forceFill(['title' => 'Same slug, new title'])->save(); // no tombstone
+        $this->assertDatabaseHas('api_tombstones', ['resource' => 'projects', 'resource_id' => 'old-slug', 'reason' => 'renamed']);
+        $this->assertSame(5, ApiTombstone::count());
+
         ApiTombstone::query()->update(['updated_at' => now()->subDays(181)]);
         $this->artisan('model:prune', ['--model' => [ApiTombstone::class]])->assertSuccessful();
         $this->assertSame(0, ApiTombstone::count());

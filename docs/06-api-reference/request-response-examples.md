@@ -1,7 +1,7 @@
 # Request and response examples
 
-> **Audience:** Developers, integrators · **Last verified:** 2026-11-30 against commit `d1296b1`
-> **Related:** [API overview](api-overview.md), [Endpoints](endpoints.md), [Error codes](error-codes.md), [Rate limiting](rate-limiting.md)
+> **Audience:** Developers, integrators · **Last verified:** 2026-12-03 against branch `chore/td-cleanup-and-setup-guide`
+> **Related:** [API overview](api-overview.md), [Endpoints](endpoints.md), [Authentication](authentication.md), [Error codes](error-codes.md), [Rate limiting](rate-limiting.md)
 
 Copy-paste examples for `v1` and `v2` against the live site. Every value in a response body is illustrative. Real titles, slugs, counts and dates differ and change over time. The field names and shapes match the resource classes. Use `curl` (bash, or `curl.exe` in PowerShell) or `Invoke-RestMethod` (PowerShell).
 
@@ -150,6 +150,26 @@ Invoke-RestMethod "$Base/api/v2/projects?updated_since=$since&limit=100"
 
 A plain date such as `updated_since=2026-11-24` also works (`date` rule). A value like `notadate` returns `422 validation_failed`.
 
+Then ask which records left the API since the same time, and remove them locally:
+
+```bash
+curl -s -G "$BASE/api/v2/deletions" \
+  --data-urlencode "updated_since=2026-11-24T00:00:00+00:00" \
+  --data-urlencode "resource=projects"
+```
+
+```json
+{
+  "data": [
+    { "resource": "projects", "id": "example-project", "reason": "unpublished", "occurred_at": "2026-11-25T09:12:00+00:00", "updated_at": "2026-11-25T09:12:00+00:00" }
+  ],
+  "meta": { "per_page": 20, "has_more": false, "next_cursor": null, "prev_cursor": null },
+  "links": { "self": "https://uew-innovation-hub.onrender.com/api/v2/deletions?updated_since=...&resource=projects", "next": null, "prev": null }
+}
+```
+
+(illustrative) Tombstones are kept for 180 days by default (`API_TOMBSTONE_DAYS`). After a longer gap, resync everything.
+
 ### Sorting and filters
 
 ```bash
@@ -284,6 +304,35 @@ curl -s "$BASE/api/v2/community?limit=10"
 ```
 
 (illustrative)
+
+### Your own data with a personal access token
+
+Create a token in the **API tokens** panel of your account page (see [authentication.md](authentication.md)). Keep it in an environment variable, not in the script.
+
+```bash
+TOKEN=uewh_...   # paste your token
+curl -s "$BASE/api/v2/me" -H "Authorization: Bearer $TOKEN"
+```
+
+```powershell
+$Headers = @{ Authorization = "Bearer $env:UEWH_TOKEN" }
+Invoke-RestMethod "$Base/api/v2/me/applications" -Headers $Headers | ConvertTo-Json -Depth 5
+```
+
+```json
+{
+  "data": {
+    "id": "42",
+    "name": "Example Member",
+    "email": "member@example.com",
+    "account_type": "member",
+    "organization": null,
+    "token": { "name": "My spreadsheet", "abilities": ["profile:read", "applications:read"], "expires_at": "2027-03-03T10:00:00+00:00" }
+  }
+}
+```
+
+(illustrative) Without a valid token the response is `401` with `"code": "unauthenticated"`. With a token that lacks the route's ability it is `403` with `"code": "forbidden"`.
 
 ## v2 error bodies
 

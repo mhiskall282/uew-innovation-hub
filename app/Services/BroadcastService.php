@@ -21,6 +21,7 @@ final class BroadcastService
 
     /**
      * @param  array{interests?: list<string>, affiliations?: list<string>}  $audience
+     * @return Builder<User>
      */
     public function recipients(array $audience): Builder
     {

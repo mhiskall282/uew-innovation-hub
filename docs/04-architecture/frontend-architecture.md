@@ -41,7 +41,7 @@ The workspace layout calls `MetricsService` and runs a few count queries on each
 | `components/emails` | `layout`, `button`, `panel` | Table-based e-mail shell with inline styles. |
 | `components/npontu` | none | The folder exists but is **empty**. The "Npontu" dashboard styling described in `.ai/decisions.md` (ADR-003) is implemented in `layouts/workspace`, `ui/stat`, `ui/card` and `ui/button`, not in a separate folder. |
 
-Other view folders: `auth`, `site`, `portal`, `workspace` (59 files in 20 sub-folders), `emails` (5), `errors` (7), `notifications`, `pagination` (custom `default` and `simple` views, set in `AppServiceProvider`), `partials`, `reports`. Empty legacy folders are listed in [Application architecture](application-architecture.md#leftover-view-folders).
+Other view folders: `auth`, `site`, `portal`, `workspace` (59 files in 20 sub-folders), `emails` (5), `errors` (7), `notifications`, `pagination` (custom `default` and `simple` views, set in `AppServiceProvider`), `partials`, `reports`. The empty legacy folders were removed; see [Application architecture](application-architecture.md#view-folders).
 
 ### E-mail rendering
 

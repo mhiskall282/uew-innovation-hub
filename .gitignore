@@ -43,3 +43,6 @@ yarn-error.log
 # Internal reference documents (not for the public repository).
 /AmaliTech Coding Standards*.pdf
 storage/standards.txt
+
+# Local command logs
+/storage/*.log

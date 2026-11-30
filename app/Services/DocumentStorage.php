@@ -72,7 +72,8 @@ final class DocumentStorage
         return $this->resolve($path, $folder) !== null;
     }
 
-    public function download(?string $path, string $folder, string $downloadName, bool $inline = true): StreamedResponse
+    /** Streams a stored PDF for viewing in the browser (Content-Disposition: inline). */
+    public function download(?string $path, string $folder, string $downloadName): StreamedResponse
     {
         $resolved = $this->resolve($path, $folder);
 
@@ -84,7 +85,7 @@ final class DocumentStorage
             'Content-Type' => 'application/pdf',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=0, must-revalidate',
-        ], $inline ? 'inline' : 'attachment');
+        ], 'inline');
     }
 
     /**

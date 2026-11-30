@@ -93,8 +93,9 @@ final class MetricsService
                 ->select(DB::raw("{$year} as year"), DB::raw('COUNT(*) as aggregate'))
                 ->groupBy(DB::raw($year))
                 ->orderBy(DB::raw($year))
+                ->toBase()
                 ->get()
-                ->map(fn ($row) => ['year' => (int) $row->year, 'projects' => (int) $row->aggregate])
+                ->map(fn (\stdClass $row) => ['year' => (int) $row->year, 'projects' => (int) $row->aggregate])
                 ->all();
 
             $target = (int) $projects->target;

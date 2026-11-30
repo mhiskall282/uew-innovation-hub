@@ -160,7 +160,7 @@ final class GalleryService
             $album->forceFill(['cover_photo_id' => $album->photos()->value('id')])->save();
         }
 
-        $this->audit->record('album.photo_deleted', 'Deleted a photo from "'.($album?->title ?? 'an album').'"', $album);
+        $this->audit->record('album.photo_deleted', 'Deleted a photo from "'.$album->title.'"', $album);
     }
 
     public function delete(Album $album): void
