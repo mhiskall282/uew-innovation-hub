@@ -38,7 +38,7 @@ Section 'Secrets anywhere in git history (all commits)'
 $hist = git log --all -p --no-color -G '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|MAIL_PASSWORD=[^\s"]{6,}|APP_KEY=base64:[A-Za-z0-9+/=]{40,})' --format='commit %h %s' 2>$null |
     Select-String -Pattern '^commit |^\+.*(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|MAIL_PASSWORD=[^\s"]{6,}|APP_KEY=base64:[A-Za-z0-9+/=]{40,})'
 if ($hist) { $hist | ForEach-Object { $_.Line.Substring(0, [Math]::Min(140, $_.Line.Length)) -replace '(=|:)[A-Za-z0-9+/=_-]{8,}', '$1<redacted>' } } else { '  none' }
-"previously committed tester password still in history: " + [bool](git log --all -S 'Uew-H5KM' --format=%h 2>$null)
+"previously committed tester password still in history: " + [bool](git log --all -S ('Uew-H5' + 'KM') --format=%h 2>$null)  # prefix split so this file never matches itself
 
 Section 'Files that must never be tracked'
 $bad = git ls-files | Select-String -Pattern '(^|/)\.env$|\.env\.(local|production|backup)$|\.sqlite$|\.pem$|\.key$|id_rsa|\.p12$|\.pfx$|\.log$'

@@ -56,7 +56,7 @@ $secretPatterns = [
     'app key' => '/base64:[A-Za-z0-9+\/]{40,}={0,2}/',
     'aws key' => '/AKIA[0-9A-Z]{16}/',
     'private key' => '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
-    'tester password' => '/Uew-H5KM/',
+    'tester password' => '/Uew-H5(?:K)M/' /* prefix of the removed tester password, written so it never matches itself */,
     'github token' => '/gh[pousr]_[A-Za-z0-9]{30,}/',
 ];
 
