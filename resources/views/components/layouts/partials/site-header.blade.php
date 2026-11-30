@@ -7,7 +7,7 @@
         class="sticky top-0 z-40 border-b border-slate-200/80 backdrop-blur-md transition-shadow">
     <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:h-[72px]">
         {{-- Brand --}}
-        <a href="{{ route('site.home') }}" class="flex shrink-0 items-center gap-3" aria-label="UEW Innovation Hub home">
+        <a href="{{ route('site.home') }}" class="flex shrink-0 items-center gap-3">
             {{-- UEW crest: hidden at lg (1024–1279px), where the full menu needs the room. --}}
             <img src="{{ asset('images/uew/uew-logo.png') }}" alt="" width="44" height="43" class="hidden size-10 sm:block lg:hidden xl:block xl:size-11">
             <span class="hidden h-9 w-px bg-slate-200 sm:block lg:hidden xl:block" aria-hidden="true"></span>
@@ -15,6 +15,8 @@
             <span class="leading-tight">
                 <span class="block text-[15px] font-extrabold tracking-tight text-uew-navy">UEW Innovation Hub</span>
                 <span class="hidden text-[11px] font-medium text-slate-500 sm:block lg:hidden xl:block">University of Education, Winneba</span>
+                {{-- The visible text names the link (WCAG 2.5.3); this only adds where it goes. --}}
+                <span class="sr-only">, home page</span>
             </span>
         </a>
 

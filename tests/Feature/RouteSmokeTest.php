@@ -111,7 +111,9 @@ class RouteSmokeTest extends TestCase
             'page' => Page::query()->first(),
             'broadcast' => Broadcast::query()->first(),
             'template' => 'application_submitted',
-            'user' => User::query()->first(),
+            // A staff account, in a fixed order: PostgreSQL returns rows in no set order,
+            // and the staff pages rightly refuse member and partner accounts.
+            'user' => User::query()->staff()->orderBy('id')->first(),
             'key' => 'document',
         ];
 
