@@ -74,7 +74,8 @@
         @endforeach
     </div>
     @endif
-    <table class="sr-only">
+    {{-- A table ignores sr-only's 1px width, so the wrapper clips it instead. --}}
+    <div class="sr-only"><table>
         <caption>{{ $title }}</caption>
         <thead><tr><th scope="col">Month</th>@foreach ($series as $s)<th scope="col">{{ $s['label'] }}</th>@endforeach</tr></thead>
         <tbody>
@@ -82,5 +83,5 @@
                 <tr><th scope="row">{{ $label }}</th>@foreach ($series as $s)<td>{{ $s['values'][$j] ?? 0 }}</td>@endforeach</tr>
             @endforeach
         </tbody>
-    </table>
+    </table></div>
 </div>
