@@ -42,6 +42,15 @@ class DashboardChartsAndPartnerExportTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['action' => 'report.partner_projects_exported', 'user_id' => $partner->id]);
     }
 
+    public function test_session_cookies_default_to_https_only_in_production(): void
+    {
+        // Reads the config file instead of changing environment variables, which
+        // would leak into other tests running in parallel.
+        $source = (string) file_get_contents(base_path('config/session.php'));
+
+        $this->assertStringContainsString("env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production')", $source);
+    }
+
     public function test_staff_and_members_cannot_use_the_partner_export(): void
     {
         $this->actingAs(User::factory()->member()->create())->get(route('partner.projects.export'))->assertForbidden();

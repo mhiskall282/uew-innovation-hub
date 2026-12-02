@@ -42,6 +42,7 @@ class TemplatedMail extends Mailable
         public string $templateKey,
         public array $values = [],
         public ?string $actionUrl = null,
+        /** Trusted HTML from code (printed unescaped): escape any URL or user text with e() first. */
         public ?string $footerNote = null,
         public ?string $customSubject = null,
         public ?string $customBody = null,
